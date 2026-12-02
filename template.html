@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFO Animation Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#241d4f;--mut:#6b668c;--line:#e4e1f2;--card:#fff;--bg:#f4f2fb;--acc:#FC611F;--pur:#6C5CE0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;font-weight:500}
+  .wrap{max-width:1500px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:18px;align-items:start}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}}
+  h1{font-size:22px;margin:0 0 2px;font-weight:700}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+  #stage{position:relative;width:min(100%,calc((100vh - 150px) * var(--ar,0.906)));margin:0 auto;aspect-ratio:620/684;border-radius:18px;overflow:hidden;background:#3f4a94;box-shadow:0 8px 30px rgba(36,29,79,.18)}
+  #cv,#cv2{position:absolute;inset:0;width:100%;height:100%;display:block}#cv2{pointer-events:none}
+  #fx{position:absolute;inset:0;pointer-events:none}
+  #fx>div{position:absolute}
+  .now{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;color:var(--mut);gap:10px;flex-wrap:wrap}
+  .now b{color:var(--ink)}
+  .seg{display:inline-flex;background:#e9e6f6;border-radius:999px;padding:3px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  label.chk{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 2px;font-weight:700}
+  .card p{margin:0 0 10px;color:var(--mut);font-size:13px}
+  .opt{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;background:#fff;width:100%;text-align:left;font:inherit;color:inherit}
+  .opt:hover{border-color:#c9c3ea}
+  .opt.on{border-color:var(--pur);box-shadow:0 0 0 2px rgba(108,92,224,.18)}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt .d{font-size:12.5px;color:var(--mut);margin-top:1px}
+  .opt .play{background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px}
+  .opt.today .play{background:#8b87a8}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tabs button{border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  summary{cursor:pointer;font-weight:700;font-size:15px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px;font-family:system-ui,sans-serif;font-weight:400}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600}
+  pre{background:#1f1a3d;color:#e9e6ff;padding:12px;border-radius:10px;font-size:12px;overflow:auto;margin:10px 0 0}
+  .note{font-size:12.5px;color:var(--mut);font-family:system-ui,sans-serif;font-weight:400;margin-top:10px;line-height:1.45}
+  code{background:#efedf9;border-radius:5px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>CFO Animation Lab</h1>
+    <p class="sub">Catch Falling Objects, W1R3P1 L6 art. Press a button to fire that animation.</p>
+    <div id="stage"><canvas id="cv"></canvas><div id="fx"></div><canvas id="cv2"></canvas></div>
+    <div class="now">
+      <span>Showing: <b id="nowName">nothing yet</b></span>
+      <span style="display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label class="chk"><input type="checkbox" id="loop" checked> Loop</label>
+        <span class="seg" id="zoom"><button data-v="auto" class="on">Game view</button><button data-v="full">Full screen</button></span>
+        <span class="seg" id="speed"><button data-s="1" class="on">1x</button><button data-s="0.5">0.5x</button><button data-s="0.25">0.25x</button></span>
+        <span class="seg" id="itemPick"></span>
+      </span>
+    </div>
+  </div>
+  <div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card"><h2 id="pTitle"></h2><p id="pBlurb"></p><div id="pBody"></div></div>
+    <details id="dev"><summary>For the developer</summary><div id="devBody"><div class="note">Fire an animation to see its build notes.</div></div></details>
+  </div>
+</div>
+<script>/*LOTTIE_LIB*/</script>
+<script>
+const ART=/*ART*/;
+const LOTTIES=/*LOTTIES*/;
+const W=1194,H=834;
+const VIEWS={close:{x:194,y:414,w:560,h:420},tall:{x:164,y:150,w:620,h:684},full:{x:0,y:0,w:W,h:H}};let VIEW=VIEWS.close,viewMode='auto';
+const VIEWOF={'pickup.coin2':'tall','fall.tell2':'tall','pickup.coin':'tall','fall.spawn':'tall','fall.line':'tall','fall.tell':'tall','fall.bubble':'tall'};
+
+/* ---------- Config: the single source of truth for every number. ----------
+   Keys are written the way they would sit in game_specific.animation.
+   Distances are design units = Figma px on the 1194 x 834 game frame. */
+const CFG={
+  shared:{fallSpeed:270, idleSway:10, idleSwayHz:0.55, glintEvery:0.5,
+          dazeSeconds:2.0},
+  pickup:{
+    today:{fadeSeconds:0.45, dotCount:12, dotSeconds:0.65},
+    A:{popLottie:'lottie/cfo/cfo_pop_twinkle.json', popSize:266, itemPopScale:1.25, itemPopSeconds:0.05,
+       vanishSeconds:0.10, trailGhosts:5,
+       playerSquashX:1.12, playerSquashY:0.86, playerSquashSeconds:0.07, playerSettleSeconds:0.4,
+       slotBumpScale:1.3, slotLottie:'lottie/cfo/cfo_slot_ping.json', slotLottieSize:110, pipPopScale:1.8},
+    B:{soakSeconds:0.09, soakEndScale:0.2, ringFlashSeconds:0.45, rippleLottie:'lottie/cfo/cfo_soak_ripple.json', rippleSize:262,
+       playerPulseScale:1.14, playerPulseSeconds:0.08, playerSettleSeconds:0.45,
+       slotBumpScale:1.3, slotLottie:'lottie/cfo/cfo_slot_ping.json', slotLottieSize:110, pipPopScale:1.8},
+    W:{praise:['Good!','Great!','Super!']},
+    coin2:{riseHeight:78, riseSeconds:0.55, fadeDelay:0.2, fadeSeconds:0.35, spinHz:3, counterBumpScale:1.18, counterSettleSeconds:0.35},
+    coin:{flySeconds:0.32, flyArcHeight:60, counterBumpScale:1.18, counterSettleSeconds:0.35},
+    face:{eyeSeconds:0.9, eyeInSeconds:0.14},
+    C:{streakGap:0.95, popupRise:44, popupInSeconds:0.18, popupHoldSeconds:0.45, popupOutSeconds:0.2,
+       popupSizes:[30,38,48], popupColors:['#FFFFFF','#FFE45C','#FFB020'], finalSlotLottieSize:170}
+  },
+  pop:{
+    halo:{popLottie:'lottie/cfo/cfo_pop_halo.json', popSize:266},
+    twinkle:{popLottie:'lottie/cfo/cfo_pop_twinkle.json', popSize:266},
+    bloom:{popLottie:'lottie/cfo/cfo_pop_bloom.json', popSize:266},
+    rise:{popLottie:'lottie/cfo/cfo_pop_rise.json', popSize:266, numberBumpAt:0.36, numberBumpScale:1.3}
+  },
+  fall:{
+    spawn:{raysLottie:'lottie/cfo/cfo_spawn_rays.json', raysSize:210, popInSeconds:0.2, holdSeconds:0.15, shadowMinWidth:16, shadowMaxWidth:56, shadowMinAlpha:0.15, shadowMaxAlpha:0.45},
+    bubble:{bubbleRadius:40, bubbleBob:0.03, fallSpeed:170, popLottie:'lottie/cfo/cfo_bubble_pop.json', popSize:170},
+    line:{count:4, spacingX:60, staggerY:70, praise:['+1','+2','+3','+4']},
+    tell:{hazardScale:1.15, glowHz:2.2, glowColor:'#FF2D55', glowRadius:50, glowMinAlpha:0.25, glowMaxAlpha:0.95, ringStartRadius:30, ringEndRadius:54, ringWidth:3.5}
+    ,tell2:{blinkColor:'#FF2D55', blinkMaxAlpha:0.6, note:'Same glow and ping ring as the bat warning, plus the hazard sprite flashes red on each beat.'}
+  },
+  big:{
+    starpower:{seconds:4.0, hueSpeed:500, trailGhosts:9, trailEvery:0.03, sparkEvery:0.05, warnSeconds:1.0, glide:110,
+               flashLottie:'lottie/cfo/cfo_pickup_pop.json', flashSize:340, hazardPopLottie:'lottie/cfo/cfo_pickup_pop.json', hazardPopSize:230},
+    finish:{hitStopSeconds:0.08, raysLottie:'lottie/cfo/cfo_finish_rays.json', raysSize:1000, zoom:1.12, zoomInSeconds:0.3, holdSeconds:1.0, zoomOutSeconds:0.4, shake:3,
+            bannerText:'Round complete!', bannerDelay:0.2, bannerInSeconds:0.3, bannerHoldSeconds:1.3,
+            confettiCount:70, confettiGravity:520, hopHeight:26, hopSeconds:0.34}
+  },
+  hit:{
+    today:{blinkLow:0.3, blinkPeriod:0.45, starRadius:14, starSpin:3},
+    A:{hitStopSeconds:0.06, bonkLottie:'lottie/cfo/cfo_bonk.json', bonkSize:190, shake:5, shakeSeconds:0.25,
+       playerSquashX:1.2, playerSquashY:0.76, playerSquashSeconds:0.07, playerSettleSeconds:0.5,
+       hazardBounceVx:150, hazardBounceVy:-430, hazardGravity:950, hazardSpin:6,
+       starOrbitX:30, starOrbitY:9, starSpin:5, starPopTimes:[0.67,1.33,2.0],
+       blinkLow:0.6, blinkPeriod:0.3, readyHopScaleY:1.1, readyHopSeconds:0.3},
+    surprised:{note:'Bonk and bounce, plus a surprised face on the hazard. Needs one extra hazard drawing.'},
+    dizzy:{note:'Bonk and bounce, plus dizzy eyes on the avatar for dazeSeconds. Needs an avatar eye variant.'},
+    B:{bonkLottie:'lottie/cfo/cfo_bonk.json', bonkSize:190, wobbleAngle:0.42, wobbleHz:3.2, wobbleDecay:4.5, wobbleSeconds:0.7,
+       coinCount:2, coinSize:40, coinVx:110, coinVy:-360, coinGravity:1100, coinBounce:0.45, coinFadeAt:0.8, coinFadeSeconds:0.3,
+       hazardBounceVx:150, hazardBounceVy:-430, hazardGravity:950, hazardSpin:6,
+       starOrbitX:30, starOrbitY:9, starSpin:5, blinkLow:0.6, blinkPeriod:0.3},
+    C:{puffLottie:'lottie/cfo/cfo_feather_puff.json', puffSize:210, hazardHideSeconds:0.12, flutterSeconds:1.0, flutterTo:[250,250],
+       fluffCount:6, fluffSeconds:1.3, knockback:34, knockbackHeight:22, knockbackSeconds:0.3,
+       dustLottie:'lottie/cfo/cfo_dust.json', dustSize:110,
+       starOrbitX:30, starOrbitY:9, starSpin:5, blinkLow:0.6, blinkPeriod:0.3}
+  }
+};
+
+/* ---------- Curves (same names and shapes as Flutter's Curves) ---------- */
+function cubic(x1,y1,x2,y2){return function(x){if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const cx=3*x1*t*(1-t)*(1-t)+3*x2*t*t*(1-t)+t*t*t-x;const d=3*x1*(1-t)*(1-t)+6*(x2-x1)*t*(1-t)+3*(1-x2)*t*t;if(Math.abs(d)<1e-6)break;t-=cx/d;}return 3*y1*t*(1-t)*(1-t)+3*y2*t*t*(1-t)+t*t*t;};}
+const CURVES={linear:x=>x,easeOut:cubic(0,0,.58,1),easeIn:cubic(.42,0,1,1),easeInOut:cubic(.42,0,.58,1),
+  easeOutCubic:cubic(.215,.61,.355,1),easeOutBack:cubic(.175,.885,.32,1.275),
+  elasticOut:t=>{if(t<=0)return 0;if(t>=1)return 1;const p=.4,s=p/4;return Math.pow(2,-10*t)*Math.sin((t-s)*(2*Math.PI)/p)+1;}};
+
+/* ---------- Tiny effect engine (tween = Flame Effect, at = TimerComponent) ---------- */
+let speed=1,gt=0,freeze=0,tweens=[],timers=[],upd=[],S=null,last=null,cur=null,endAt=Infinity;
+function tw(o,k,to,d,c,delay){tweens.push({o,k,to,d:Math.max(d,1e-4),c:CURVES[c||'easeOut'],t0:gt+(delay||0),a:null});}
+function at(delay,fn){timers.push({t:gt+delay,fn});}
+function step(dt){
+  if(freeze>0){freeze-=dt;return;}
+  gt+=dt;
+  for(let guard=0;guard<50;guard++){const due=timers.filter(x=>x.t<=gt);if(!due.length)break;timers=timers.filter(x=>x.t>gt);due.sort((a,b)=>a.t-b.t).forEach(x=>x.fn());}
+  tweens=tweens.filter(w=>{if(gt<w.t0)return true;if(w.a===null)w.a=w.o[w.k];const p=Math.min(1,(gt-w.t0)/w.d);w.o[w.k]=w.a+(w.to-w.a)*w.c(p);return p<1;});
+  const run=upd;upd=[];const keep=run.filter(f=>f(dt)!==false);upd=keep.concat(upd);
+}
+
+/* ---------- Art ---------- */
+const IMG={};let ready=0;const names=Object.keys(ART);
+names.forEach(n=>{const i=new Image();i.onload=()=>{ready++;};i.src=ART[n];IMG[n]=i;});
+const ITEMS=[{k:'item1',c:'#FBC30A',l:'#FFE873'},{k:'item2',c:'#FB830A',l:'#FFC46B'},{k:'item3',c:'#2FE888',l:'#A6FFD0'},{k:'item4',c:'#0ABBFB',l:'#A8ECFF'},{k:'item6',c:'#FF60CF',l:'#FFB0E8'}];
+let itemIx=0;
+const PIN={x:474,tip:691,w:102,h:117,top:574,ringY:625,ringR:47};
+const SLOTX=[375,486,597,707,819],SLOTY=H+50,PIPY=814,GROUND=706;
+
+/* ---------- Lottie one-shots (Flame: spawnLottieFx(parent, path, at, size)) ---------- */
+const fxLayer=document.getElementById('fx');
+function hexRgb(h){return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255,1];}
+function recolor(node,acc,light){if(Array.isArray(node)){node.forEach(n=>recolor(n,acc,light));return;}if(node&&typeof node==='object'){if(node.c&&Array.isArray(node.c.k)&&node.c.k.length===4){const k=node.c.k;if(k[0]===1&&k[1]===0&&k[2]===1)node.c.k=acc;else if(k[0]===1&&Math.abs(k[1]-0.502)<0.01&&k[2]===1)node.c.k=light;}for(const key in node)recolor(node[key],acc,light);}}
+function fx(path,x,y,size,item){
+  const name=path.split('/').pop().replace('.json','');const data=JSON.parse(JSON.stringify(LOTTIES[name]));
+  if(item)recolor(data,hexRgb(item.c),hexRgb(item.l));
+  const el=document.createElement('div');el.style.left=((x-size/2-VIEW.x)/VIEW.w*100)+'%';el.style.top=((y-size/2-VIEW.y)/VIEW.h*100)+'%';el.style.width=(size/VIEW.w*100)+'%';el.style.height=(size/VIEW.h*100)+'%';
+  fxLayer.appendChild(el);
+  const a=lottie.loadAnimation({container:el,renderer:'svg',loop:false,autoplay:true,animationData:data});
+  a.setSpeed(speed);a.addEventListener('complete',()=>{a.destroy();el.remove();});
+}
+
+/* ---------- Scene ---------- */
+function reset(){
+  tweens=[];timers=[];upd=[];freeze=0;fxLayer.innerHTML='';endAt=Infinity;
+  seed=7;S={pin:{dx:0,dy:0,sx:1,sy:1,rot:0,alpha:1,tint:0,eyes:null},items:[],bat:null,bats:[],sparks:[],confetti:[],banner:null,hud:null,power:null,pop:null,cam:{z:1},front:false,stars:null,coins:[],fluff:[],dots:[],popups:[],
+     pips:(S&&cur&&last&&last.kind==='pickup'&&cur.kind==='pickup'&&cur.opt===last.opt&&cur.opt!=='C'&&S.pips<5)?S.pips:0,pipS:[1,1,1,1,1],slot:{s:1},daze:null,shake:null,stageRot:0,labels:null};
+  upd.push(d=>{S.sparks=S.sparks.filter(q=>{q.t+=d;q.x+=q.vx*d;q.y+=q.vy*d;q.vy+=120*d;q.a=Math.max(0,1-q.t/q.life);return q.t<q.life;});});
+}
+let seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+const GOLD={c:'#FFC400',l:'#FFE873'};
+function mkItem(x,y,life){return{x,y,sx:1,sy:1,rot:life?0:0.35,alpha:1,flip:1,vy:CFG.shared.fallSpeed,state:'fall',t:0,life,trail:[],u:0};}
+
+function arrive(item,cfg,big){
+  const slot=0;S.pips=Math.min(5,S.pips+1);const i=S.pips-1;S.pipS[i]=cfg.pipPopScale||1.8;tw(S.pipS,i,1,0.3,'easeOutBack');
+  S.slot.s=1;tw(S.slot,'s',cfg.slotBumpScale||1.3,0.08,'easeOut');tw(S.slot,'s',1,0.3,'elasticOut',0.08);
+  fx(cfg.slotLottie||CFG.pickup.A.slotLottie,SLOTX[slot],SLOTY,big||cfg.slotLottieSize||110,ITEMS[itemIx]);
+}
+function flyToSlot(it,from,seconds,arcH,endScale,spin,curve,cfg,big){
+  it.state='fly';it.u=0;const p0={x:from.x,y:from.y},p2={x:SLOTX[0],y:SLOTY},p1={x:(p0.x+p2.x)/2-10,y:Math.min(p0.y,p2.y)-arcH};
+  const s0=it.sx;tw(it,'u',1,seconds,curve);tw(it,'sx',endScale,seconds,'easeIn');tw(it,'sy',endScale,seconds,'easeIn');if(spin)tw(it,'rot',it.rot+spin,seconds,'easeIn');
+  upd.push(()=>{if(it.state!=='fly')return false;const u=it.u,v=1-u;it.x=v*v*p0.x+2*v*u*p1.x+u*u*p2.x;it.y=v*v*p0.y+2*v*u*p1.y+u*u*p2.y;it.trail.push({x:it.x,y:it.y,s:it.sx,r:it.rot});if(it.trail.length>(CFG.pickup.A.trailGhosts))it.trail.shift();});
+  at(seconds,()=>{it.state='gone';arrive(it,cfg,big);});
+}
+function popup(text,size,color){const p={text,size,color,x:px(),y:PIN.top-18,s:0,a:1};S.popups.push(p);const c=CFG.pickup.C;
+  tw(p,'s',1,c.popupInSeconds,'easeOutBack');tw(p,'y',p.y-c.popupRise,c.popupInSeconds+c.popupHoldSeconds+c.popupOutSeconds,'easeOut');tw(p,'a',0,c.popupOutSeconds,'easeIn',c.popupInSeconds+c.popupHoldSeconds);return p;}
+function squashPin(x,y,inS,outS){const p=S.pin;tw(p,'sx',x,inS,'easeOut');tw(p,'sy',y,inS,'easeOut');tw(p,'sx',1,outS,'elasticOut',inS);tw(p,'sy',1,outS,'elasticOut',inS);}
+
+const CONTACT_Y=PIN.top-22, START_Y=CONTACT_Y-150, SKY_Y=215;
+function px(){return PIN.x+S.pin.dx;}
+function dropItem(delay,life,onCatch,o){o=o||{};at(delay,()=>{const it=mkItem(o.x===undefined?px():o.x,o.startY===undefined?SKY_Y:o.startY,life);
+  it.bx=it.x;it.img=o.img;it.coin=o.coin;it.shadow=o.shadow;it.bubble=o.bubble;it.vy=o.speed||CFG.shared.fallSpeed;S.items.push(it);
+  const go=()=>upd.push(dt=>{if(it.state!=='fall')return false;it.t+=dt;it.y+=it.vy*dt;
+    if(life&&!it.coin){const sh=CFG.shared;it.x=it.bx+Math.sin(it.t*sh.idleSwayHz*6.283)*sh.idleSway*Math.max(0,Math.min(1,(CONTACT_Y-it.y)/70));}
+    if(it.y>=CONTACT_Y){it.y=CONTACT_Y;if(o.x===undefined)it.x=px();it.state='caught';onCatch(it);return false;}});
+  if(o.spawnFlash){const c=CFG.fall.spawn;it.sx=it.sy=0;it.state='spawn';fx(c.raysLottie,it.x,it.y,c.raysSize,ITEMS[itemIx]);tw(it,'sx',1,c.popInSeconds,'easeOutBack');tw(it,'sy',1,c.popInSeconds,'easeOutBack');
+    at(c.popInSeconds+c.holdSeconds,()=>{it.state='fall';go();});}
+  else go();});}
+function pickupA(it,n,text){const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.coin)?S.pop:null;fx(v?v.popLottie:c.popLottie,it.x,it.y,v?v.popSize:c.popSize,it.coin?GOLD:ITEMS[itemIx]);
+  tw(it,'sx',c.itemPopScale,c.itemPopSeconds);tw(it,'sy',c.itemPopScale,c.itemPopSeconds);
+  squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
+  tw(it,'sx',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'sy',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'alpha',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);
+  at(c.itemPopSeconds+c.vanishSeconds,()=>{it.state='gone';});
+  if(text){const i=Math.min(2,n-1);const q=popup(text,k.popupSizes[i],k.popupColors[i]);if(v&&v.numberBumpAt){tw(q,'s',v.numberBumpScale,0.08,'easeOut',v.numberBumpAt);tw(q,'s',1,0.25,'elasticOut',v.numberBumpAt+0.08);}}}
+function catchSoak(it){const c=CFG.pickup.B,p=S.pin;
+  tw(it,'x',px(),c.soakSeconds,'easeIn');tw(it,'y',PIN.ringY,c.soakSeconds,'easeIn');tw(it,'sx',c.soakEndScale,c.soakSeconds,'easeIn');tw(it,'sy',c.soakEndScale,c.soakSeconds,'easeIn');
+  at(c.soakSeconds,()=>{it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,ITEMS[itemIx]);
+    tw(p,'sx',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sy',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sx',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);tw(p,'sy',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);});}
+function eyes(mode,seconds){const e={mode,s:0};S.pin.eyes=e;tw(e,'s',1,CFG.pickup.face.eyeInSeconds,'easeOutBack');at(seconds,()=>{tw(e,'s',0,0.12,'easeIn');at(0.13,()=>{if(S.pin.eyes===e)S.pin.eyes=null;});});}
+function flyTo(it,to,seconds,arcH,endScale,done){it.state='fly';it.u=0;const p0={x:it.x,y:it.y},p1={x:(p0.x+to.x)/2,y:Math.min(p0.y,to.y)-arcH};
+  tw(it,'u',1,seconds,'easeIn');tw(it,'sx',endScale,seconds,'easeIn');tw(it,'sy',endScale,seconds,'easeIn');
+  upd.push(()=>{if(it.state!=='fly')return false;const u=it.u,v=1-u;it.x=v*v*p0.x+2*v*u*p1.x+u*u*to.x;it.y=v*v*p0.y+2*v*u*p1.y+u*u*to.y;it.trail.push({x:it.x,y:it.y,s:it.sx,r:0});if(it.trail.length>5)it.trail.shift();});
+  at(seconds,()=>{it.state='gone';done();});}
+function hudPos(){return{x:VIEW.x+VIEW.w-128,y:VIEW.y+42};}
+
+const PICKUP={
+  today(){dropItem(0.2,false,it=>{const c=CFG.pickup.today;S.pips=Math.min(5,S.pips+1);it.state='sink';tw(it,'alpha',0,c.fadeSeconds,'linear');
+      upd.push(dt=>{if(it.alpha<=0.01){it.state='gone';return false;}it.y+=it.vy*dt;});
+      // rebuilt from the capture: uneven burst outward from the avatar centre, mixed sizes and colours
+      const ang=[0.15,0.62,1.05,1.9,2.45,3.3,3.75,4.35,4.62,4.95,5.4,5.95],dist=[62,78,48,70,40,66,52,84,74,58,80,44],rad=[3.6,1.6,2.6,1.4,3.9,2.2,1.5,3.2,2.0,4.2,1.7,2.8],cols=['#FFFFFF','#FFD23D','#FFF3A0','#FF9A3D'];
+      for(let i=0;i<c.dotCount;i++){const d={x:PIN.x,y:PIN.ringY,a:0,r:rad[i%12],col:cols[(i*3+(i>>1))%4]};S.dots.push(d);const T=c.dotSeconds*(0.8+0.25*((i*7)%4)/3);
+        tw(d,'x',PIN.x+Math.cos(ang[i%12])*dist[i%12],T,'easeOut');tw(d,'y',PIN.ringY-Math.sin(ang[i%12])*dist[i%12],T,'easeOut');tw(d,'a',1,0.08,'easeOut');tw(d,'a',0,T*0.4,'easeIn',T*0.6);}});
+    endAt=gt+2.0;},
+  B(){dropItem(0.2,true,catchSoak);endAt=gt+2.2;},
+  C(){const c=CFG.pickup.C;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,'+'+(i+1)));endAt=gt+0.2+3*c.streakGap+1.6;},
+  W(){const c=CFG.pickup.C,w=CFG.pickup.W.praise;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,w[i]));endAt=gt+0.2+3*c.streakGap+1.6;},
+  coin(){const c=CFG.pickup.coin,a=CFG.pickup.A;S.hud={n:120,s:1};
+    dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+      const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+    endAt=gt+3.5;},
+  coin2(){const c=CFG.pickup.coin2,a=CFG.pickup.A;S.hud={n:120,s:1};
+    dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+      it.state='rise';it.spin=c.spinHz;tw(it,'y',it.y-c.riseHeight,c.riseSeconds,'easeOut');tw(it,'alpha',0,c.fadeSeconds,'easeIn',c.fadeDelay);
+      upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
+      at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+    endAt=gt+3.5;},
+  coinline(){const c=CFG.fall.line,k=CFG.pickup.coin2,a=CFG.pickup.A,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;S.hud={n:120,s:1};
+    at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
+    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+      it.state='rise';it.spin=k.spinHz;tw(it,'y',it.y-k.riseHeight,k.riseSeconds,'easeOut');tw(it,'alpha',0,k.fadeSeconds,'easeIn',k.fadeDelay);upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
+      at(k.fadeDelay+k.fadeSeconds,()=>{it.state='gone';S.hud.n++;S.hud.s=1;tw(S.hud,'s',k.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,k.counterSettleSeconds,'elasticOut',0.07);});},
+      {x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true,img:'coin',coin:true});
+    endAt=gt+t0+dt*c.count+1.6;},
+  face(){dropItem(0.2,true,it=>{catchSoak(it);eyes('star',CFG.pickup.face.eyeSeconds);});endAt=gt+2.4;}
+};
+
+/* ----- pop and praise workshop ----- */
+const POP={};['halo','twinkle','bloom','rise'].forEach(k=>{POP[k]=()=>{S.pop=CFG.pop[k];PICKUP.C();};});
+
+/* ----- while falling ----- */
+const FALL={
+  spawn(){at(1.0,()=>tw(S.pin,'dx',110,0.55,'easeInOut'));dropItem(0.2,true,catchSoak,{x:PIN.x+110,startY:SKY_Y,shadow:true,spawnFlash:true});endAt=gt+3.2;},
+  bubble(){const c=CFG.fall.bubble;dropItem(0.2,true,it=>{it.bubble=false;fx(c.popLottie,it.x,it.y,c.popSize);pickupA(it,1);},{startY:SKY_Y,bubble:true,speed:c.fallSpeed,shadow:true});endAt=gt+3.4;},
+  line(){const c=CFG.fall.line,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;
+    at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
+    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1,c.praise[i]),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true});
+    endAt=gt+t0+dt*c.count+1.4;},
+  tell(){tellDemo([['today',-110,'Today'],['tell',110,'With warning']]);},
+  tell2(){tellDemo([['tell',-110,'Warning'],['blink',110,'Warning + blink']]);}
+};
+
+function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{const b={x:PIN.x+dx,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,tell:m!=='today',blink:m==='blink'};S.bats.push(b);S.labels.push({x:PIN.x+dx,y:SKY_Y-38,t:label});
+    upd.push(d=>{b.t+=d;b.y+=CFG.shared.fallSpeed*d;if(b.tell){b.sx=b.sy=CFG.fall.tell.hazardScale;}if(b.y>GROUND-20){b.alpha=Math.max(0,b.alpha-d*6);if(b.alpha<=0){b.state='gone';return false;}}});});});endAt=gt+3.0;}
+let batTint=null;function tintedBat(){if(!batTint){const c=document.createElement('canvas');c.width=IMG.bat.naturalWidth;c.height=IMG.bat.naturalHeight;const x=c.getContext('2d');x.drawImage(IMG.bat,0,0);x.globalCompositeOperation='source-in';x.fillStyle=CFG.fall.tell2.blinkColor;x.fillRect(0,0,c.width,c.height);batTint=c;}return batTint;}
+
+/* ----- power and finish ----- */
+function sparkBurst(x,y,n,spd){for(let i=0;i<n;i++){const a=rnd()*6.283,v=spd*(0.4+rnd()*0.6);S.sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:1,s:0.6+rnd()*0.8,h:rnd()*360,life:0.5+rnd()*0.4,t:0});}}
+const BIG={
+  starpower(){const c=CFG.big.starpower;
+    dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';fx(c.flashLottie,it.x,it.y,c.flashSize,GOLD);squashPin(1.15,0.85,0.07,0.45);
+      const P={t0:gt,dur:c.seconds,trail:[]};S.power=P;let tT=0,tS=0;
+      upd.push(d=>{const t=gt-P.t0;if(t>=P.dur){S.power=null;tw(S.pin,'dx',0,0.3,'easeOut');return false;}S.pin.dx=c.glide*Math.sin(6.283*t/P.dur);
+        tT+=d;if(tT>=c.trailEvery){tT=0;P.trail.push({x:px(),h:(gt*c.hueSpeed)%360});if(P.trail.length>c.trailGhosts)P.trail.shift();}
+        tS+=d;if(tS>=c.sparkEvery){tS=0;const a=rnd()*6.283;S.sparks.push({x:px()+Math.cos(a)*50,y:PIN.ringY+Math.sin(a)*50,vx:Math.cos(a)*20,vy:-30,a:1,s:0.5+rnd()*0.7,h:rnd()*360,life:0.5,t:0});}});
+      const fallT=(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed;[1.5,2.9].forEach(tc=>at(tc-fallT,()=>{const tx=PIN.x+c.glide*Math.sin(6.283*tc/c.seconds);const b={x:tx,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0};S.bats.push(b);
+        upd.push(d=>{b.y+=CFG.shared.fallSpeed*d;if(b.y>=CONTACT_Y-6){b.state='gone';fx(c.hazardPopLottie,b.x,b.y,c.hazardPopSize,{c:'#B48CFF',l:'#FFE45C'});sparkBurst(b.x,b.y,12,170);return false;}});}));
+    },{startY:SKY_Y,bubble:true,img:'item1'});
+    endAt=gt+0.2+1.1+c.seconds+0.9;},
+  finish(){const c=CFG.big.finish;
+    dropItem(0.2,true,it=>{catchSoak(it);at(0.3,()=>{S.front=true;freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
+      tw(S.cam,'z',c.zoom,c.zoomInSeconds,'easeOutBack');tw(S.cam,'z',1,c.zoomOutSeconds,'easeInOut',c.holdSeconds);
+      S.shake={amp:c.shake,t0:gt,dur:0.3};
+      const B={text:c.bannerText,s:0,a:1,y:PIN.top-64};S.banner=B;tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'a',0,0.25,'easeIn',c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds);
+      const cols=['#FFD84A','#FF7FA8','#6C5CE0','#4CD48A','#5BD5F5','#FF9F3D','#FFFFFF'];
+      [0,0.35].forEach((d,w)=>at(d,()=>{for(let i=0;i<c.confettiCount/2;i++){const side=i%2?1:-1,a=-Math.PI/2+side*(0.15+rnd()*0.9),v=300+rnd()*320;S.confetti.push({x:px()+side*(20+rnd()*120),y:PIN.top-10-rnd()*70,vx:Math.cos(a)*v*0.7,vy:Math.sin(a)*v,r:rnd()*6.283,vr:(rnd()-0.5)*14,w:5+rnd()*6,h:3+rnd()*4,col:cols[(i+w)%7],a:1,t:0});}
+        }));
+      const p=S.pin,h=c.hopSeconds/2;for(let k=0;k<2;k++){tw(p,'dy',-c.hopHeight*(k===0?1.3:1),h,'easeOut',k*c.hopSeconds);tw(p,'dy',0,h,'easeIn',k*c.hopSeconds+h);at(k*c.hopSeconds+2*h,()=>squashPin(1.12,0.88,0.05,0.25));}
+      at(c.holdSeconds+c.zoomOutSeconds+0.3,()=>{S.front=false;});});});
+    upd.push(d=>{S.confetti.forEach(q=>{q.t+=d;q.vy+=c.confettiGravity*d;q.vx*=(1-1.2*d);q.x+=q.vx*d;q.y+=q.vy*d;q.r+=q.vr*d;if(q.t>1.9)q.a=Math.max(0,q.a-d*2.2);});});
+    endAt=gt+3.6;}
+};
+upd=[];
+/* ----- hit ----- */
+function dropBat(onHit){at(0.2,()=>{const b={x:PIN.x,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0};S.bat=b;S.bats.push(b);
+  upd.push(dt=>{if(b.state!=='fall')return false;b.y+=CFG.shared.fallSpeed*dt;if(b.y>=CONTACT_Y){b.y=CONTACT_Y;b.state='hit';onHit(b);return false;}});});}
+function hitA(face,eye){HIT.A_(face,eye);}
+function daze(low,period,seconds){const t0=gt;S.daze=true;upd.push(()=>{const t=gt-t0;if(t>=seconds){S.pin.alpha=1;S.daze=false;return false;}const s=Math.sin(Math.PI*t/period);S.pin.alpha=1-(1-low)*s*s;});}
+function stars(mode,cfg,seconds,popTimes){const st={mode,t0:gt,cfg,list:[0,1,2].map(i=>({ph:i*2.094,s:0,a:1}))};S.stars=st;
+  st.list.forEach((x,i)=>tw(x,'s',1,0.18,'easeOutBack',i*0.04));
+  const pop=(x)=>{tw(x,'s',1.9,0.16,'easeOut');tw(x,'a',0,0.16,'easeIn');};
+  if(popTimes)popTimes.forEach((t,i)=>at(t,()=>pop(st.list[i])));else if(mode==='today')at(seconds,()=>{S.stars=null;});else at(seconds,()=>st.list.forEach(pop));
+  at(seconds+0.2,()=>{if(S.stars===st)S.stars=null;});}
+function bounceBat(b,c){b.state='bounce';let vx=c.hazardBounceVx,vy=c.hazardBounceVy;b.flap=1;upd.push(dt=>{vy+=c.hazardGravity*dt;b.x+=vx*dt;b.y+=vy*dt;b.rot+=c.hazardSpin*dt;b.t+=dt;if(b.y>H+80){b.state='gone';return false;}});}
+const HIT={
+  today(){dropBat(b=>{const c=CFG.hit.today,D=CFG.shared.dazeSeconds;b.alpha=0.6;b.state='sink';upd.push(dt=>{b.y+=CFG.shared.fallSpeed*dt;if(b.y>H+80){b.state='gone';return false;}});
+      stars('today',c,D);daze(c.blinkLow,c.blinkPeriod,D);});endAt=gt+3.0;},
+  A(){hitA();},
+  surprised(){hitA('surprised');},
+  dizzy(){hitA(null,'dizzy');},
+  A_(face,eye){dropBat(b=>{const c=CFG.hit.A,D=CFG.shared.dazeSeconds;if(face)b.face=face;if(eye)eyes(eye,D);freeze=c.hitStopSeconds;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
+      S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
+      bounceBat(b,c);stars('orbit',c,D,c.starPopTimes);daze(c.blinkLow,c.blinkPeriod,D);
+      at(D,()=>{const p=S.pin;tw(p,'sy',c.readyHopScaleY,0.08);tw(p,'sx',0.94,0.08);tw(p,'sy',1,c.readyHopSeconds,'easeOutBack',0.08);tw(p,'sx',1,c.readyHopSeconds,'easeOutBack',0.08);});});endAt=gt+3.2;},
+  B(){dropBat(b=>{const c=CFG.hit.B,D=CFG.shared.dazeSeconds,p=S.pin;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
+      const t0=gt;upd.push(()=>{const t=gt-t0;if(t>c.wobbleSeconds){p.rot=0;return false;}p.rot=c.wobbleAngle*Math.sin(t*c.wobbleHz*6.283)*Math.exp(-c.wobbleDecay*t);});
+      for(let i=0;i<c.coinCount;i++){const k={x:PIN.x,y:PIN.ringY,vx:(i?1:-1)*c.coinVx,vy:c.coinVy-(i*40),a:1,rot:0,t:0};S.coins.push(k);
+        upd.push(dt=>{k.t+=dt;k.vy+=c.coinGravity*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.rot+=8*dt;if(k.y>GROUND-c.coinSize/2&&k.vy>0){k.y=GROUND-c.coinSize/2;k.vy=-k.vy*c.coinBounce;k.vx*=0.7;}if(k.t>c.coinFadeAt)k.a=Math.max(0,1-(k.t-c.coinFadeAt)/c.coinFadeSeconds);if(k.a<=0)return false;});}
+      bounceBat(b,c);stars('orbit',c,D);daze(c.blinkLow,c.blinkPeriod,D);});endAt=gt+3.2;},
+  C(){dropBat(b=>{const c=CFG.hit.C,D=CFG.shared.dazeSeconds,p=S.pin;fx(c.puffLottie,PIN.x,PIN.top-10,c.puffSize);b.alpha=0;
+      at(c.hazardHideSeconds,()=>{b.alpha=1;b.state='flutter';b.flap=1;b.sx=b.sy=0.85;tw(b,'x',c.flutterTo[0],c.flutterSeconds,'easeIn');tw(b,'y',c.flutterTo[1],c.flutterSeconds,'easeOut');tw(b,'alpha',0,0.3,'easeIn',c.flutterSeconds-0.3);
+        upd.push(dt=>{b.t+=dt;b.rot=Math.sin(b.t*14)*0.18;if(b.alpha<=0.01&&b.t>0.5){b.state='gone';return false;}});});
+      for(let i=0;i<c.fluffCount;i++){const f={x:PIN.x+(i-2.5)*16,y:PIN.top-20-(i%3)*10,a:1,r:5+(i%3)*2,t:0,ph:i*1.3,x0:PIN.x+(i-2.5)*20};S.fluff.push(f);tw(f,'a',0,0.5,'easeIn',c.fluffSeconds-0.5);
+        upd.push(dt=>{f.t+=dt;f.y+=(38+(i%2)*14)*dt;f.x=f.x0+Math.sin(f.t*4+f.ph)*12;if(f.t>c.fluffSeconds)return false;});}
+      const h=c.knockbackSeconds/2;tw(p,'dx',c.knockback,c.knockbackSeconds,'easeOut');tw(p,'dy',-c.knockbackHeight,h,'easeOut');tw(p,'dy',0,h,'easeIn',h);
+      at(c.knockbackSeconds,()=>{fx(c.dustLottie,PIN.x+c.knockback,GROUND-6,c.dustSize);squashPin(1.1,0.9,0.06,0.35);});
+      stars('orbit',c,D);daze(c.blinkLow,c.blinkPeriod,D);});endAt=gt+3.2;}
+};
+
+/* ---------- Draw ---------- */
+const cv=document.getElementById('cv'),cv2=document.getElementById('cv2'),g1=cv.getContext('2d'),g2=cv2.getContext('2d');let g=g1;const BACK=1800;function setView(v){VIEW=VIEWS[v];cv.width=cv2.width=BACK;cv.height=cv2.height=Math.round(BACK*VIEW.h/VIEW.w);document.getElementById('stage').style.aspectRatio=VIEW.w+'/'+VIEW.h;document.getElementById('stage').style.setProperty('--ar',String(VIEW.w/VIEW.h));fxLayer.innerHTML='';}
+function spr(img,x,y,w,h,o){o=o||{};g.save();g.globalAlpha=Math.max(0,Math.min(1,o.a===undefined?1:o.a));g.translate(x,y);if(o.rot)g.rotate(o.rot);g.scale((o.sx===undefined?1:o.sx),(o.sy===undefined?1:o.sy));g.drawImage(img,-w*(o.ax===undefined?.5:o.ax),-h*(o.ay===undefined?.5:o.ay),w,h);g.restore();}
+function starPath(r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}g.closePath();}
+function drawStars(front){const st=S.stars;if(!st)return;const t=gt-st.t0,px=PIN.x+S.pin.dx;
+  st.list.forEach(x=>{let sx,sy,sc=1,isFront=true;
+    if(st.mode==='today'){const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starRadius;sy=PIN.top-16+Math.sin(a)*st.cfg.starRadius*0.6;}
+    else{const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starOrbitX;sy=PIN.top-12+Math.sin(a)*st.cfg.starOrbitY;isFront=Math.sin(a)>=0;sc=0.85+0.25*(Math.sin(a)*0.5+0.5);}
+    if(isFront!==front)return;g.save();g.globalAlpha=x.a;g.translate(sx,sy+S.pin.dy);g.rotate(t*2+x.ph);g.scale(x.s*sc,x.s*sc);starPath(st.mode==='today'?6:8.5);g.fillStyle='#FFD84A';g.fill();if(st.mode!=='today'){g.lineWidth=1.6;g.strokeStyle='#FFF6C2';g.stroke();}g.restore();});}
+function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.y*k);const z=S.cam?S.cam.z:1;if(z!==1){const cx=PIN.x+S.pin.dx,cy=PIN.ringY;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
+function drawPin(){const p=S.pin,px=PIN.x+p.dx;
+  // player pin, anchored at the tip so squash keeps it planted
+  g.save();g.globalAlpha=p.alpha;g.translate(px,PIN.tip+p.dy);g.rotate(p.rot);g.scale(p.sx,p.sy);g.drawImage(IMG.pin,-PIN.w/2,-PIN.h,PIN.w,PIN.h+1);
+  if(p.tint>0.01){g.globalAlpha=p.tint;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.lineWidth=9;g.strokeStyle=ITEMS[itemIx].l;g.shadowColor=ITEMS[itemIx].c;g.shadowBlur=18;g.stroke();}
+  if(S.power){const c=CFG.big.starpower,t=gt-S.power.t0,left=S.power.dur-t,hue=(gt*c.hueSpeed)%360;g.globalAlpha=p.alpha*(left<c.warnSeconds?(Math.sin(gt*34)>0?1:0.25):1);g.shadowColor='hsl('+hue+',100%,60%)';g.shadowBlur=20;g.strokeStyle='hsl('+hue+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.stroke();
+    g.shadowBlur=0;}
+  if(p.eyes&&p.eyes.s>0.01){const e=p.eyes;[-10.3,8.4].forEach((ex,i)=>{g.save();g.globalAlpha=p.alpha;g.shadowBlur=0;g.translate(ex,-67.1);g.scale(e.s,e.s);g.fillStyle='#fff';g.beginPath();g.arc(0,0,7,0,6.283);g.fill();
+      if(e.mode==='star'){g.rotate(Math.sin(gt*9+i)*0.25);starPath(6.6);g.fillStyle='#FFC400';g.fill();g.lineWidth=1;g.strokeStyle='#E08A00';g.stroke();}
+      else{g.rotate(gt*7*(i?1:-1));g.strokeStyle='#3B2A1A';g.lineWidth=1.5;g.lineCap='round';g.beginPath();for(let a=0;a<12.5;a+=0.3){const r=0.45*a;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.stroke();}
+      g.restore();});}
+  g.restore();
+}
+function drawConfetti(){
+  S.confetti.forEach(q=>{g.save();g.globalAlpha=q.a;g.translate(q.x,q.y);g.rotate(q.r);g.scale(1,Math.cos(q.r*1.7));g.fillStyle=q.col;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);g.restore();});
+}
+function drawBanner(){const px=PIN.x+S.pin.dx;
+  if(S.banner){const b=S.banner;g.save();g.globalAlpha=Math.max(0,b.a);g.translate(px,b.y);g.scale(b.s,b.s);g.rotate(-0.03);g.font='700 36px Fredoka, system-ui, sans-serif';const tw_=g.measureText(b.text).width;g.fillStyle='#FC611F';g.beginPath();g.roundRect(-tw_/2-24,-31,tw_+48,62,31);g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.text,0,2);g.restore();}
+}
+function draw(){
+  g=g1;applyView();g.clearRect(-200,-200,W+400,H+400);
+  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
+  g.translate(ox,oy);
+  g.drawImage(IMG.bg,-4,-4,W+8,H+8);
+  const p=S.pin,px=PIN.x+p.dx;
+  spr(IMG.glow,px,GROUND+1,102,25,{a:0.95*(p.dy<-2?0.6:1)});
+  // landing shadows
+  S.items.forEach(it=>{if(!it.shadow||(it.state!=='fall'&&it.state!=='spawn'))return;const c=CFG.fall.spawn,q=Math.max(0,Math.min(1,(it.y-SKY_Y)/(CONTACT_Y-SKY_Y)));g.save();g.globalAlpha=c.shadowMinAlpha+(c.shadowMaxAlpha-c.shadowMinAlpha)*q;g.fillStyle='#241d4f';g.beginPath();const w=(c.shadowMinWidth+(c.shadowMaxWidth-c.shadowMinWidth)*q)/2;g.ellipse(it.bx,GROUND+4,w,w*0.22,0,0,6.283);g.fill();g.restore();});
+  // star power trail
+  if(S.power){S.power.trail.forEach((q,i)=>{g.save();g.globalAlpha=0.07*(i+1);g.strokeStyle='hsl('+q.h+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(q.x,PIN.ringY,PIN.ringR-1,0,6.283);g.stroke();g.restore();});}
+  drawStars(false);
+  drawPin();
+  S.bats.forEach(b=>{if(b.state==='gone')return;const fl=b.flap?1-0.22*Math.abs(Math.sin(gt*22)):1;
+    if(b.tell){const c=CFG.fall.tell,q=0.5+0.5*Math.sin(b.t*c.glowHz*6.283);const ph=(b.t*c.glowHz)%1;g.save();g.globalAlpha=b.alpha*(c.glowMinAlpha+(c.glowMaxAlpha-c.glowMinAlpha)*q);const gr=g.createRadialGradient(b.x,b.y,14,b.x,b.y,c.glowRadius);gr.addColorStop(0,c.glowColor);gr.addColorStop(0.55,'rgba(255,45,85,0.55)');gr.addColorStop(1,'rgba(255,45,85,0)');g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,c.glowRadius,0,6.283);g.fill();
+      g.globalAlpha=b.alpha*(1-ph)*0.9;g.strokeStyle=c.glowColor;g.lineWidth=c.ringWidth;g.beginPath();g.arc(b.x,b.y,c.ringStartRadius+(c.ringEndRadius-c.ringStartRadius)*ph,0,6.283);g.stroke();g.restore();}
+    spr(IMG.bat,b.x,b.y,58,58,{a:b.alpha,rot:b.rot,sx:b.sx*fl,sy:b.sy});
+    if(b.blink){const c=CFG.fall.tell,k=CFG.fall.tell2,q=0.5+0.5*Math.sin(b.t*c.glowHz*6.283),e=Math.max(0,Math.min(1,(q-0.35)/0.3)),m=e*e*(3-2*e);if(m>0.01)spr(tintedBat(),b.x,b.y,58,58,{a:b.alpha*k.blinkMaxAlpha*m,rot:b.rot,sx:b.sx*fl,sy:b.sy});}
+    if(b.face==='surprised'&&b.state==='bounce'){g.save();g.globalAlpha=b.alpha;g.translate(b.x,b.y);g.rotate(b.rot);g.scale(b.sx*fl,b.sy);g.translate(-29,-29);
+      g.fillStyle='#24254B';g.beginPath();g.roundRect(12.5,18.5,33,20,6);g.fill();g.beginPath();g.roundRect(22,36,14,7,3);g.fill();
+      [21.2,36.8].forEach(ex=>{g.fillStyle='#FDA50F';g.beginPath();g.arc(ex,29.5,7.8,0,6.283);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(ex,29.5,6.5,0,6.283);g.fill();g.fillStyle='#161312';g.beginPath();g.arc(ex,29.5,2.3,0,6.283);g.fill();});
+      g.fillStyle='#110F25';g.beginPath();g.ellipse(29,41,2.6,3.3,0,0,6.283);g.fill();g.restore();}});
+  const im0=IMG[ITEMS[itemIx].k];
+  S.items.forEach(it=>{if(it.state==='gone'||it.state==='fly')return;const im=it.img?IMG[it.img]:im0;if(it.coin)it.flip=Math.cos(it.t*(it.spin?it.spin*6.283:9));
+    if(it.life&&it.state==='fall'){g.save();g.globalAlpha=0.35;const gr=g.createRadialGradient(it.x,it.y,4,it.x,it.y,44);gr.addColorStop(0,ITEMS[itemIx].l);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(it.x,it.y,44,0,6.283);g.fill();g.restore();}
+    const fx_=Math.abs(it.flip)<0.14?0.14*Math.sign(it.flip||1):it.flip;spr(im,it.x,it.y,it.coin?58:58,it.coin?58:58,{a:it.alpha,rot:it.rot,sx:it.sx*fx_,sy:it.sy});
+    if(it.bubble){const c=CFG.fall.bubble,r=c.bubbleRadius*(1+c.bubbleBob*Math.sin(it.t*5));g.save();g.translate(it.x,it.y);g.fillStyle='rgba(255,255,255,0.16)';g.strokeStyle='rgba(255,255,255,0.85)';g.lineWidth=2.5;g.beginPath();g.ellipse(0,0,r*(1+0.03*Math.sin(it.t*7)),r*(1-0.03*Math.sin(it.t*7)),0,0,6.283);g.fill();g.stroke();g.lineWidth=4;g.lineCap='round';g.strokeStyle='rgba(255,255,255,0.9)';g.beginPath();g.arc(0,0,r-9,-2.5,-1.9);g.stroke();g.restore();}
+    if(it.life&&it.state==='fall'){const ph=(it.t%CFG.shared.glintEvery)/CFG.shared.glintEvery;if(ph<0.5){const k=Math.floor(it.t/CFG.shared.glintEvery);const gx=it.x+Math.cos(k*2.4)*26,gy=it.y+Math.sin(k*2.4)*26;g.save();g.translate(gx,gy);g.rotate(ph*1.5);const s=Math.sin(ph*2*Math.PI);g.scale(s,s);g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?2:8;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fillStyle='#fff';g.fill();g.restore();}}});
+  drawStars(true);
+  S.coins.forEach(k=>spr(IMG.coin,k.x,k.y,CFG.hit.B.coinSize,CFG.hit.B.coinSize,{a:k.a,sx:Math.cos(k.rot)}));
+  S.fluff.forEach(f=>{g.save();g.globalAlpha=Math.max(0,f.a);g.fillStyle='#3a3368';g.beginPath();g.ellipse(f.x,f.y,f.r*1.5,f.r,Math.sin(f.t*4+f.ph)*0.6,0,6.283);g.fill();g.restore();});
+  S.dots.forEach(d=>{g.save();g.globalAlpha=Math.max(0,d.a);g.fillStyle=d.col;g.beginPath();g.arc(d.x,d.y,d.r,0,6.283);g.fill();g.restore();});
+  S.sparks.forEach(q=>{g.save();g.globalAlpha=q.a;g.translate(q.x,q.y);g.rotate(q.t*4);g.scale(q.s,q.s);g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?2.2:9;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fillStyle='hsl('+q.h+',100%,78%)';g.fill();g.restore();});
+  g.drawImage(IMG.top,0,0,W,W*IMG.top.height/IMG.top.width);
+  drawConfetti();
+  if(S.hud){const h=hudPos();g.save();g.translate(h.x,h.y);g.fillStyle='#fff';g.beginPath();g.roundRect(-104,-24,220,48,24);g.fill();g.font='600 24px Fredoka, system-ui, sans-serif';g.textBaseline='middle';g.fillStyle='#4a4488';g.textAlign='right';g.fillText('000',-38,1);g.save();g.translate(-18,0);starPath(13);g.fillStyle='#FFD23D';g.fill();g.restore();
+    g.save();g.translate(92,0);g.scale(S.hud.s,S.hud.s);g.drawImage(IMG.coin,-15,-15,30,30);g.restore();g.save();g.translate(68,1);g.scale(S.hud.s,S.hud.s);g.fillText(String(S.hud.n),0,0);g.restore();g.restore();}
+  // flying items
+  S.items.forEach(it=>{if(it.state!=='fly')return;const im=it.img?IMG[it.img]:im0,z=it.coin?58:58;it.trail.forEach((q,i)=>spr(im,q.x,q.y,z,z,{a:0.09*(i+1),rot:q.r,sx:q.s,sy:q.s}));spr(im,it.x,it.y,z,z,{a:it.alpha,rot:it.rot,sx:it.sx,sy:it.sy});});
+  drawBanner();
+  if(S.labels)S.labels.forEach(l=>{g.save();g.font='600 15px Fredoka, system-ui, sans-serif';g.textAlign='center';g.fillStyle='rgba(36,29,79,0.75)';const w=g.measureText(l.t).width+18;g.beginPath();g.roundRect(l.x-w/2,l.y-13,w,26,13);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(l.t,l.x,l.y+1);g.restore();});
+  S.popups.forEach(q=>{g.save();g.globalAlpha=Math.max(0,q.a);g.translate(q.x,q.y);g.scale(q.s,q.s);g.font='700 '+q.size+'px Fredoka, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#241d4f';g.strokeText(q.text,0,0);g.fillStyle=q.color;g.fillText(q.text,0,0);g.restore();});
+  g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,cv2.width,cv2.height);
+  if(S.front){g=g2;applyView();drawPin();drawConfetti();drawBanner();g=g1;}
+}
+
+/* ---------- UI ---------- */
+const KINDS={pop:['Pop and praise workshop',POP],pickup:['Sun drop pickup',PICKUP],hit:['Bat hit',HIT],fall:['While falling',FALL],big:['Power and finish',BIG]};
+const OPTS={
+  pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
+  fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a strong red glow and a ring that pings outward'],['tell2','Bat warning, blinking','Left is the warning as it is. Right also flashes the bat itself red on each beat']],
+  big:[['starpower','Star power','Rainbow ring and trail for 4 seconds, bats pop into sparkles'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
+  pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Pop and praise','Soft glints twinkle and float up, with a growing count on a streak'],['W','Pop and praise, with words','Same, with growing words instead of numbers'],['coin','Coin catch with counter bump','Coin falls from the sky, pops, flies to the counter, counter bumps and ticks up'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
+  hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
+};
+const STEPS={
+  'pickup.B':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Soak','Item moves to the ring centre and shrinks','MoveEffect + ScaleEffect, easeIn','soakSeconds, soakEndScale'],['Ring flash','Ring glows in the item colour, two ripples, then small sparkles and dots that burst out past the ripples','Code stroke fade + Lottie one-shot','ringFlashSeconds, rippleLottie, rippleSize'],['Player pulse','Scale up then settle','ScaleEffect, easeOut then elasticOut','playerPulseScale, playerPulseSeconds, playerSettleSeconds']],
+  'pickup.C':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Contact','Twinkle float: five soft glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','Lottie one-shot at contact point, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Item pop','Scale up','ScaleEffect, easeOut','itemPopScale, itemPopSeconds'],['Player squash','Squash then settle, anchored at the pin tip','SequenceEffect of ScaleEffect, easeOut then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],['Vanish','Item shrinks to nothing and fades at the contact point','ScaleEffect + OpacityEffect easeIn, then RemoveEffect','vanishSeconds'],['Count popup','Bouncy text rises and fades; grows and warms in colour on a streak','TextComponent: ScaleEffect easeOutBack, MoveEffect, OpacityEffect','popupSizes, popupColors, popupRise, popup*Seconds']],
+  'hit.A':[['Impact','60 ms hit-stop, impact star','Pause game time, Lottie one-shot','hitStopSeconds, bonkLottie, bonkSize'],['Screen shake','Short decaying shake','Camera MoveEffect noise','shake, shakeSeconds'],['Player squash','Squash then settle, anchored at the tip','SequenceEffect of ScaleEffect, elasticOut','playerSquashX/Y, playerSettleSeconds'],['Hazard','Bounces up and away with spin and wing flap','Velocity + gravity in update(), RemoveEffect off screen','hazardBounceVx/Vy, hazardGravity, hazardSpin'],['Dizzy stars','Three stars orbit an ellipse, passing behind the head; they pop one at a time','Code: priority swap by sin(angle), ScaleEffect + OpacityEffect on pop','starOrbitX/Y, starSpin, starPopTimes'],['Daze blink','Soft blink to 60%','OpacityEffect, sine','blinkLow, blinkPeriod, dazeSeconds'],['Ready','Small hop when the last star pops','ScaleEffect easeOutBack','readyHopScaleY, readyHopSeconds']],
+  'hit.B':[['Impact','Impact star','Lottie one-shot','bonkLottie, bonkSize'],['Wobble','Player rocks about the pin tip, decaying','RotateEffect driven by a decaying sine','wobbleAngle, wobbleHz, wobbleDecay, wobbleSeconds'],['Coins','Two coins pop out, bounce once on the bridge, fade','Velocity + gravity in update(), OpacityEffect','coinCount, coinSize, coinVx/Vy, coinGravity, coinBounce, coinFadeAt'],['Hazard','Same bounce as A','See A','hazardBounce* keys'],['Stars and blink','Orbit, all pop together at the end; soft blink','See A','starOrbit*, blinkLow, blinkPeriod']],
+  'pickup.W':[['Each catch','Same as Pop and praise','See Pop and praise','pickup keys'],['Praise words','Words from a list, growing and warming in colour on a streak. Words are placeholders','TextComponent with the same effects as the count popup','praise']],
+  'pickup.coin':[['Contact','Gold pop at the contact point, player squash','Lottie one-shot + ScaleEffect','popLottie, popSize'],['Fly to counter','Coin arcs up to the coin counter with a short ghost trail','MoveAlongPathEffect + ScaleEffect, easeIn','flySeconds, flyArcHeight'],['Counter bump','Coin icon and number scale up and settle, number ticks up by one','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
+  'pickup.coin2':[['Contact','Twinkle float at the contact point, player squash','Lottie one-shot + ScaleEffect','popLottie, popSize'],['Float up','Coin rises straight up, spinning, and fades out as it goes. No sideways movement','MoveEffect easeOut + OpacityEffect easeIn, then RemoveEffect','riseHeight, riseSeconds, fadeDelay, fadeSeconds, spinHz'],['Counter bump','Coin icon and number scale up and settle as the coin finishes fading; number ticks up by one','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
+  'pickup.coinline':[['Pattern','Four coins spawn in a diagonal line, evenly spaced, falling straight','Spawner pattern, no new animation','count, spacingX, staggerY'],['Each catch','Twinkle float, player squash, then the coin rises straight up, spinning, and fades out','Lottie one-shot + MoveEffect easeOut + OpacityEffect easeIn','riseHeight, riseSeconds, fadeDelay, fadeSeconds, spinHz'],['Counter','Bumps and ticks up by one as each coin finishes fading','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
+  'pickup.face':[['Catch','Soak in','See Soak in','pickup.B keys'],['Star eyes','Both eyes pop to stars, wiggle, then pop back','Avatar eye variant swap (Rive input or sprite swap). The lab draws it as an overlay','eyeSeconds, eyeInSeconds']],
+  'hit.surprised':[['Hit','Everything in Bonk and bounce','See Bonk and bounce','hit.A keys'],['Hazard face','Wide eyes and open mouth while it bounces away','Second hazard sprite, swapped on hit. The lab draws it as an overlay','']],
+  'hit.dizzy':[['Hit','Everything in Bonk and bounce','See Bonk and bounce','hit.A keys'],['Dizzy eyes','Swirl eyes spin for the whole daze, then pop back','Avatar eye variant (Rive input or sprite swap). The lab draws it as an overlay','dazeSeconds']],
+  'fall.spawn':[['Spawn','Light rays and glow behind the item, item pops in','Lottie one-shot + ScaleEffect easeOutBack','raysLottie, raysSize, popInSeconds, holdSeconds'],['Shadow','Ellipse on the bridge under the item; wider and darker as it nears','Small component updated from the item height','shadowMin/MaxWidth, shadowMin/MaxAlpha'],['Catch','Soak in','See Soak in','pickup.B keys']],
+  'fall.bubble':[['Bubble','Translucent bubble around the item, gentle wobble, slower fall','Circle component parented to the item, scale wobble in update()','bubbleRadius, bubbleBob, fallSpeed'],['Pop','Bubble bursts into droplets, then the normal pop catch','Lottie one-shot, then pickup','popLottie, popSize']],
+  'fall.line':[['Pattern','Items spawn in a diagonal line, evenly spaced','Spawner pattern, no new animation','count, spacingX, staggerY'],['Streak','Each catch pops with a growing count','See Pop and praise','praise']],
+  'fall.tell':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Strong red glow behind the hazard pulses in brightness. The hazard itself does not scale','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha'],['Ping ring','A red ring expands from the hazard and fades on each beat','Circle stroke: ScaleEffect + OpacityEffect, repeating','ringStartRadius, ringEndRadius, ringWidth']],
+  'fall.tell2':[['Glow and ping ring','Same as the bat warning','See Bat warning','fall.tell keys'],['Sprite blink','The hazard flashes red in time with the glow, then returns to normal. It never fades out or scales','ColorEffect on the sprite (tint to blinkColor), sine with a soft threshold, synced to glowHz','blinkColor, blinkMaxAlpha']],
+  'big.starpower':[['Pick up','Special item in a bubble; big gold flash on catch','Lottie one-shot','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through hues with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
+  'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Freeze and zoom','Short hit-stop, camera pushes in on the player, small shake, then eases back','Pause game time; camera zoom effect easeOutBack then easeInOut','hitStopSeconds, zoom, zoomInSeconds, holdSeconds, zoomOutSeconds, shake'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Banner','Banner scales in with a bounce, holds, fades','Flutter overlay widget, easeOutBack','bannerText, bannerInSeconds, bannerHoldSeconds'],['Confetti','Two staggered bursts of confetti','ConfettiComponent from the drag and drop kit, fired twice','confettiCount, confettiGravity'],['Happy hop','Player hops twice and settles','SequenceEffect of MoveEffect, then ScaleEffect','hopHeight, hopSeconds']],
+  'pop.halo':[['Contact','Soft gold glow. A white comet arc laps a tilted ring once, a thinner yellow arc follows half a turn behind, three glowing glints pop where it passes','One Lottie one-shot, 0.7 s. Uses trim paths and radial gradient fills','popLottie, popSize'],['Everything else','Item pop, player squash and count popup as in Pop and praise','See Pop and praise','pickup keys']],
+  'pop.twinkle':[['Contact','Five glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','One Lottie one-shot, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
+  'pop.bloom':[['Contact','A gold glow blooms, a horizontal and a vertical flare snap out and collapse, a centre star turns, one thin ring','One Lottie one-shot, 0.43 s','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
+  'pop.rise':[['Contact','Seven glowing motes start around the catch point and pull inward and up to where the number sits','One Lottie one-shot, 0.6 s (marker: arrive)','popLottie, popSize'],['Number flash','When the motes arrive the number bumps and a small star and ring flash behind it','ScaleEffect on the count popup at the arrive marker','numberBumpAt, numberBumpScale'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
+  'pickup.today':[['Reference only','How the game behaves now, rebuilt from the capture','None','']],
+  'hit.today':[['Reference only','How the game behaves now, rebuilt from the capture','None','']]
+};
+function devNotes(kind,opt){
+  const key=kind+'.'+opt,rows=STEPS[key]||[];const P=CFG.pickup,HH=CFG.hit;const cfg=kind==='fall'&&opt==='tell2'?Object.assign({},CFG.fall.tell,CFG.fall.tell2):kind==='pop'?Object.assign({},P.A,P.C,CFG.pop[opt]):kind==='pickup'&&opt==='C'?Object.assign({},P.A,P.C):kind==='pickup'&&opt==='W'?Object.assign({},P.A,P.C,P.W):kind==='pickup'&&opt==='coinline'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},CFG.fall.line,P.coin2):kind==='pickup'&&opt==='coin2'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin2):kind==='pickup'&&opt==='coin'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin):kind==='pickup'&&opt==='face'?Object.assign({},P.B,P.face):kind==='hit'&&(opt==='surprised'||opt==='dizzy')?Object.assign({},HH.A,HH[opt]):CFG[kind][opt];
+  const lot=Object.entries(cfg||{}).filter(([k,v])=>typeof v==='string'&&v.endsWith('.json')).map(([k,v])=>v);
+  let h='<table><tr><th>Moment</th><th>What happens</th><th>Build in Flame as</th><th>Config keys</th></tr>'+rows.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'</table>';
+  h+='<pre>"animation": '+JSON.stringify(Object.assign({},opt==='today'?{}:CFG.shared,cfg||{}),null,2)+'</pre>';
+  h+='<div class="note">'+(lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only. Spawn it at the event point, play once, remove at the end. The pickup Lotties use a magenta placeholder that is swapped for the item colour.<br>':'')+
+    'Distances are design units (Figma px on the 1194 x 834 game frame); scale by board size. Curves use Flutter’s names. Components call the game, never providers. Colours belong in VividColors. Assets load through Flame.bundle.</div>';
+  document.getElementById('devBody').innerHTML=h;
+}
+function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full':'tall';if(VIEWS[v]!==VIEW)setView(v);reset();KINDS[kind][1][opt]();if(isFinite(endAt))endAt+=0.8;
+  document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.k===kind+'.'+opt));
+  const o=OPTS[kind].find(x=>x[0]===opt);const G_=GROUPS.find(x=>x.items.some(i=>i[0]===kind&&i[1]===opt));document.getElementById('nowName').textContent=(G_?G_.t:KINDS[kind][0])+' / '+o[1];devNotes(kind,opt);}
+const GROUPS=[
+  {id:'fall',t:'While falling',d:'What items and hazards do before they reach the player.',items:[['fall','spawn'],['fall','bubble'],['fall','line'],['fall','tell'],['fall','tell2']]},
+  {id:'pickup',t:'Sun drop pickup',d:'What happens when the player catches an item.',items:[['pickup','today'],['pickup','B'],['pickup','C'],['pickup','W']]},
+  {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin'],['pickup','coin2'],['pickup','coinline']]},
+  {id:'hit',t:'Bat hit',d:'What happens when a hazard hits the player.',items:[['hit','today'],['hit','A'],['hit','B'],['hit','surprised']]},
+  {id:'big',t:'Power and finish',d:'The big moments.',items:[['big','starpower'],['big','finish']]}];
+function showGroup(id){const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
+  document.getElementById('pTitle').textContent=G.t;document.getElementById('pBlurb').textContent=G.d;const box=document.getElementById('pBody');box.innerHTML='';
+  G.items.forEach(([kind,opt])=>{const o=OPTS[kind].find(x=>x[0]===opt);if(!o)return;const b=document.createElement('button');b.className='opt'+(opt==='today'?' today':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
+    b.innerHTML='<span><div class="t">'+o[1]+'</div><div class="d">'+o[2]+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
+GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=G.t;b.dataset.g=G.id;b.onclick=()=>showGroup(G.id);document.getElementById('tabs').appendChild(b);});
+showGroup('fall');
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
+const pick=document.getElementById('itemPick');ITEMS.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML='<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+t.c+'"></span>';b.className=i===0?'on':'';b.title='Item colour';b.onclick=()=>{itemIx=i;pick.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===i));};pick.appendChild(b);});
+
+document.querySelectorAll('#zoom button').forEach(b=>b.onclick=()=>{viewMode=b.dataset.v;if(viewMode==='full')setView('full');document.querySelectorAll('#zoom button').forEach(x=>x.classList.toggle('on',x===b));if(cur)fire(cur.kind,cur.opt);});
+setView('tall');reset();
+let lastT=null;
+function frame(ts){if(lastT===null)lastT=ts;let dt=Math.min(0.05,(ts-lastT)/1000)*speed;lastT=ts;
+  if(ready===names.length){const n=Math.max(1,Math.ceil(dt/0.008));for(let i=0;i<n;i++)step(dt/n);draw();
+    if(cur&&gt>=endAt){endAt=Infinity;if(document.getElementById('loop').checked){const c=cur;setTimeout(()=>{if(cur===c)fire(c.kind,c.opt);},500);}}}
+  requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+window.__lab={fire,get S(){return S;},get gt(){return gt;}};
+</script>
+</body>
+</html>
