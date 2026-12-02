@@ -4,7 +4,8 @@ lib=open('node_modules/lottie-web/build/player/lottie_light.min.js').read().repl
 def uri(p): 
     m='image/jpeg' if p.endswith('.jpg') else 'image/svg+xml' if p.endswith('.svg') else 'image/png'
     return f"data:{m};base64,"+base64.b64encode(open(p,'rb').read()).decode()
-art={n:uri(f'art/{f}') for n,f in {'bg':'bg.jpg','top':'top.png','pin':'pin.png','glow':'glow.png','bat':'bat.png','coin':'coin.svg','item1':'item1.png','item2':'item2.png','item3':'item3.png','item4':'item4.png','item6':'item6.png'}.items()}
+art={os.path.splitext(os.path.basename(p))[0]:uri(p) for p in sorted(glob.glob('art/*')) if not p.endswith('.json')}
+tpl=open('art/templates.json').read()
 lot={os.path.basename(p)[:-5]:json.load(open(p)) for p in glob.glob('lottie/*.json')}
-out=t.replace('/*LOTTIE_LIB*/',lib).replace('/*ART*/',json.dumps(art)).replace('/*LOTTIES*/',json.dumps(lot,separators=(',',':')))
+out=t.replace('/*LOTTIE_LIB*/',lib).replace('/*ART*/',json.dumps(art)).replace('/*TPL*/',tpl).replace('/*LOTTIES*/',json.dumps(lot,separators=(',',':')))
 open('index.html','w').write(out); print(len(out)//1024,'KB')
