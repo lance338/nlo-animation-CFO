@@ -122,7 +122,7 @@ const CFG={
 
   },
   big:{
-    starpower:{seconds:4.0, hueSpeed:500, trailGhosts:9, trailEvery:0.03, sparkEvery:0.05, warnSeconds:1.0, glide:110, crystalSize:46, crystalHueSpread:70, shardCount:7, shardBurst:64, shardOutSeconds:0.16, shardInSeconds:0.26,
+    starpower:{seconds:4.0, hueSpeed:500, trailGhosts:9, trailEvery:0.03, sparkEvery:0.05, warnSeconds:1.0, glide:110, crystalSize:46, crystalHueSpeed:45, crystalLight:84, crystalMid:70, crystalDark:56,
                flashLottie:'lottie/cfo/cfo_pickup_pop.json', flashSize:340, hazardPopLottie:'lottie/cfo/cfo_pickup_pop.json', hazardPopSize:230},
     finish:{hitStopSeconds:0.08, raysLottie:'lottie/cfo/cfo_finish_rays.json', raysSize:1000, zoom:1.12, zoomInSeconds:0.3, holdSeconds:1.0, zoomOutSeconds:0.4, shake:3,
             bannerText:'Round complete!', bannerDelay:0.2, bannerInSeconds:0.3, bannerHoldSeconds:1.3,
@@ -310,22 +310,17 @@ function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{co
 /* ----- power and finish ----- */
 function sparkBurst(x,y,n,spd){for(let i=0;i<n;i++){const a=rnd()*6.283,v=spd*(0.4+rnd()*0.6);S.sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:1,s:0.6+rnd()*0.8,h:rnd()*360,life:0.5+rnd()*0.4,t:0});}}
 const BIG={
-  starpower(){const c=CFG.big.starpower,D=c.shardOutSeconds+c.shardInSeconds+0.08;
+  starpower(){const c=CFG.big.starpower;
     dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';const cx=it.x,cy=it.y;fx(CFG.fall.bubble.popLottie,cx,cy,CFG.fall.bubble.popSize);
-      // the crystal breaks into rainbow shards that jump out, then pour into the avatar ring
-      for(let i=0;i<c.shardCount;i++){const a=i/c.shardCount*6.283+0.4,d=c.shardOutSeconds+i*0.012,q={x:cx,y:cy,s:1,a:1,rot:a,h:i*360/c.shardCount};S.shards.push(q);
-        tw(q,'x',cx+Math.cos(a)*c.shardBurst,c.shardOutSeconds,'easeOut');tw(q,'y',cy+Math.sin(a)*c.shardBurst*0.8,c.shardOutSeconds,'easeOut');
-        tw(q,'x',PIN.x,c.shardInSeconds,'easeIn',d);tw(q,'y',PIN.ringY,c.shardInSeconds,'easeIn',d);tw(q,'s',0.35,c.shardInSeconds,'easeIn',d);}
-      at(D,()=>{S.shards=[];fx(c.flashLottie,px(),PIN.ringY,c.flashSize,GOLD);squashPin(1.15,0.85,0.07,0.45);
+      fx(c.flashLottie,px(),PIN.ringY,c.flashSize,GOLD);squashPin(1.15,0.85,0.07,0.45);
       const P={t0:gt,dur:c.seconds,trail:[]};S.power=P;let tT=0,tS=0;
       upd.push(d=>{const t=gt-P.t0;if(t>=P.dur){S.power=null;tw(S.pin,'dx',0,0.3,'easeOut');return false;}S.pin.dx=c.glide*Math.sin(6.283*t/P.dur);
         tT+=d;if(tT>=c.trailEvery){tT=0;P.trail.push({x:px(),h:(gt*c.hueSpeed)%360});if(P.trail.length>c.trailGhosts)P.trail.shift();}
         tS+=d;if(tS>=c.sparkEvery){tS=0;const a=rnd()*6.283;S.sparks.push({x:px()+Math.cos(a)*50,y:PIN.ringY+Math.sin(a)*50,vx:Math.cos(a)*20,vy:-30,a:1,s:0.5+rnd()*0.7,h:rnd()*360,life:0.5,t:0});}});
       const fallT=(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed;[1.5,2.9].forEach((tc,hi)=>at(tc-fallT,()=>{const tx_=PIN.x+c.glide*Math.sin(6.283*tc/c.seconds);const b={x:tx_,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,hz:hi};S.bats.push(b);
         upd.push(d=>{b.y+=CFG.shared.fallSpeed*d;if(b.y>=CONTACT_Y-6){b.state='gone';fx(c.hazardPopLottie,b.x,b.y,c.hazardPopSize,{c:'#B48CFF',l:'#FFE45C'});sparkBurst(b.x,b.y,12,170);return false;}});}));
-      });
     },{startY:SKY_Y,bubble:true,crystal:true});
-    endAt=gt+0.2+1.1+D+c.seconds+0.9;},
+    endAt=gt+0.2+1.1+c.seconds+0.9;},
 
 
 
@@ -483,17 +478,18 @@ function drawCoin(x,y,size,ang,alpha,sx,sy){const c=CFG.coin3d,r=size/2,cs=Math.
   // the face is hidden once it is too thin to read, instead of being squeezed into a sliver
   if(rx>1.6)g.drawImage(IMG.coin,dir*e/2-r*w,-r,2*r*w,2*r);
   g.restore();}
-// Star power crystal. Its facets cycle through the same rainbow as the avatar ring it powers.
-function drawCrystal(x,y,h,alpha){const c=CFG.big.starpower,hue=(gt*c.hueSpeed)%360,k=h/56,sp=c.crystalHueSpread;
+// Star power crystal. One colour at a time in three tones; the colour drifts through the same rainbow as the avatar ring it powers.
+function drawCrystal(x,y,h,alpha){const c=CFG.big.starpower,hue=(gt*c.crystalHueSpeed)%360,k=h/56;
   const P={t:[0,-28],ul:[-16,-11],ur:[16,-11],ll:[-16,9],lr:[16,9],b:[0,28],mt:[0,-11],mb:[0,9]};
   const path=pts=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();};
-  const face=(pts,hh,l)=>{path(pts);g.fillStyle='hsl('+((hue+hh)%360)+',95%,'+l+'%)';g.fill();};
+  const face=(pts,l)=>{path(pts);g.fillStyle='hsl('+hue+',90%,'+l+'%)';g.fill();};
   g.save();g.globalAlpha=Math.max(0,Math.min(1,alpha));g.translate(x,y+Math.sin(gt*3)*1.5);g.rotate(Math.sin(gt*1.7)*0.07);g.scale(k,k);
-  const gr=g.createRadialGradient(0,0,4,0,0,42);gr.addColorStop(0,'hsla('+hue+',100%,82%,0.8)');gr.addColorStop(1,'hsla('+hue+',100%,70%,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,42,0,6.283);g.fill();
-  face([P.t,P.ul,P.mt],0,86);face([P.t,P.mt,P.ur],sp*0.4,72);face([P.ul,P.ll,P.mb,P.mt],sp*0.2,70);face([P.mt,P.mb,P.lr,P.ur],sp*0.7,58);face([P.ll,P.b,P.mb],sp*0.5,62);face([P.mb,P.b,P.lr],sp,48);
+  const gr=g.createRadialGradient(0,0,4,0,0,42);gr.addColorStop(0,'hsla('+hue+',100%,82%,0.55)');gr.addColorStop(1,'hsla('+hue+',100%,70%,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,42,0,6.283);g.fill();
+  // one colour at a time in three tones: light on the left, dark on the right
+  face([P.t,P.ul,P.mt],c.crystalLight);face([P.ul,P.ll,P.mb,P.mt],c.crystalLight);face([P.t,P.mt,P.ur],c.crystalMid);face([P.ll,P.b,P.mb],c.crystalMid);face([P.mt,P.mb,P.lr,P.ur],c.crystalDark);face([P.mb,P.b,P.lr],c.crystalDark);
   const out=[P.t,P.ur,P.lr,P.b,P.ll,P.ul];
   g.save();path(out);g.clip();const u=((gt*0.8)%1.5)*90-50;g.fillStyle='rgba(255,255,255,0.75)';g.beginPath();g.moveTo(u-6,-30);g.lineTo(u+4,-30);g.lineTo(u-10,30);g.lineTo(u-20,30);g.closePath();g.fill();g.restore();
-  g.lineWidth=0.9;g.strokeStyle='rgba(255,255,255,0.75)';g.beginPath();g.moveTo(0,-28);g.lineTo(0,28);g.moveTo(-16,-11);g.lineTo(16,-11);g.moveTo(-16,9);g.lineTo(16,9);g.stroke();
+  
   path(out);g.lineJoin='round';g.lineWidth=2.4;g.strokeStyle='#fff';g.stroke();
   const tw_=0.5+0.5*Math.sin(gt*7);g.translate(11,-22);g.rotate(gt*1.5);g.scale(tw_,tw_);g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?1.8:7;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}g.closePath();g.fillStyle='#fff';g.fill();
   g.restore();}
@@ -549,7 +545,7 @@ const KINDS={pop:['Pop and praise workshop',POP],pickup:['Sun drop pickup',PICKU
 const OPTS={
   pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
   fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
-  big:[['starpower','Star power','A rainbow crystal floats down in a bubble, breaks into shards that pour into the avatar ring, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
+  big:[['starpower','Star power','A rainbow crystal floats down in a bubble, pops on the catch, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
   pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Pop and praise','Soft glints twinkle and float up, with a growing count on a streak'],['W','Pop and praise, with words','Same, with growing words instead of numbers'],['coin','Coin catch with counter bump','Coin falls from the sky, pops, flies to the counter, counter bumps and ticks up'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
   hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
 };
@@ -577,7 +573,7 @@ const STEPS={
   'fall.land':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Shadow','A dark shadow on the bridge under the hazard. Wider and darker as the hazard nears','Small component updated from the hazard height','minWidth, maxWidth, color, minAlpha, maxAlpha'],['Ring','A soft yellow ring pings out from the shadow on each beat','Ellipse stroke: ScaleEffect + OpacityEffect, repeating','ringColor, ringAlpha, ringHz, ringWidth']],
   'fall.tellB':[['Glow','Left. Red glow and ping ring only','See Bat warning','fall.tell keys'],['High contrast','Right. Same timing, with a white edge on the glow and ring and a small badge. Passes the contrast check on every background in the lab','See Bat warning','keylineColor, keylineWidth, badgeSize, badgeBob']],
   'fall.wings':[['Wings','Wings lift and fold a little, a few times a second. Insects fold their wings quickly instead of lifting them','Wing layers as child SpriteComponents, RotateEffect about the shoulder, sine, infinite. The lab fakes it by folding strips of the flat sprite','flapHz, wingLift, wingFold, buzzHz, buzzFold'],['No wings','A hazard with no wings rocks gently side to side','RotateEffect, sine, infinite','rockAngle, rockHz'],['On a hit','Faster, bigger flap while it bounces away','Same effect with the hit values','hitFlapHz, hitWingLift']],
-  'big.starpower':[['Crystal','A faceted crystal floats down in a bubble. Its facets cycle through the rainbow, a glint sweeps across it and a small star twinkles at the tip. Drawn in code in the lab; needs final art','Sprite with a hue ColorEffect, or a short looping Lottie','crystalSize, crystalHueSpread, hueSpeed'],['Break','Bubble pops. The crystal breaks into rainbow shards that jump outward, then pour into the avatar ring','Particles or small SpriteComponents: MoveEffect easeOut, then MoveEffect + ScaleEffect easeIn to the ring centre','shardCount, shardBurst, shardOutSeconds, shardInSeconds'],['Power on','Gold flash as the shards land, player squash','Lottie one-shot + ScaleEffect','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through the same hues as the crystal, with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
+  'big.starpower':[['Crystal','A faceted crystal floats down in a bubble. It is one colour at a time in three tones, and that colour drifts slowly through the rainbow. A glint sweeps across it and a small star twinkles at the tip. Drawn in code in the lab; needs final art','Sprite with a hue ColorEffect, or a short looping Lottie','crystalSize, crystalHueSpeed, crystalLight, crystalMid, crystalDark'],['Power on','Bubble pops and the crystal is gone at once. Gold flash on the avatar, player squash','Lottie one-shot + ScaleEffect','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through the same hues as the crystal, with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
   'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Freeze and zoom','Short hit-stop, camera pushes in on the player, small shake, then eases back','Pause game time; camera zoom effect easeOutBack then easeInOut','hitStopSeconds, zoom, zoomInSeconds, holdSeconds, zoomOutSeconds, shake'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Banner','Banner scales in with a bounce, holds, fades','Flutter overlay widget, easeOutBack','bannerText, bannerInSeconds, bannerHoldSeconds'],['Confetti','Two staggered bursts of confetti','ConfettiComponent from the drag and drop kit, fired twice','confettiCount, confettiGravity'],['Happy hop','Player hops twice and settles','SequenceEffect of MoveEffect, then ScaleEffect','hopHeight, hopSeconds']],
   'pop.halo':[['Contact','Soft gold glow. A white comet arc laps a tilted ring once, a thinner yellow arc follows half a turn behind, three glowing glints pop where it passes','One Lottie one-shot, 0.7 s. Uses trim paths and radial gradient fills','popLottie, popSize'],['Everything else','Item pop, player squash and count popup as in Pop and praise','See Pop and praise','pickup keys']],
   'pop.twinkle':[['Contact','Five glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','One Lottie one-shot, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
