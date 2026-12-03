@@ -18,8 +18,8 @@ Design tabs above the stage switch the art. Every animation runs on every design
 | W2 R1 P1 | W2R1P1 | camp items | spiky hazard |
 | W5 R1 P1 | W5R1P1 L3 | mushrooms | bugs |
 
-- **While falling:** spawn flash and shadow, bubble for a special item, catch line, hazard idle (wing flap or rocking), hazard warning, hazard warning in both styles.
-- **Item pickup:** today (reference), soak in, pop and praise, pop and praise with words.
+- **While falling:** spawn flash and shadow, bubble for a special item, catch line, hazard idle (wing flap or rocking), and four hazard warnings: red glow, shape glow, double ping and siren.
+- **Item pickup:** today (reference), soak in (one gold colour for every item), pop and praise, pop and praise with words.
 - **Coins:** coin catch with counter bump, coin catch float up, coin catch line float up. Coins spin with a visible edge.
 - **Hazard hit:** today (reference), bonk and bounce, spin out, bonk with a surprised bat (W1 R3 P1 only).
 - **Power and finish:** star power (rainbow crystal), round complete.
@@ -28,10 +28,7 @@ The two "today" buttons are rebuilt from a screen capture of the current game, f
 
 ### Hazard warning and contrast
 
-The warning has two styles. The lab checks the warning red against the play area of each background (WCAG 1.4.11, at least 3 : 1) and picks the style that passes. The table is in the developer panel for the hazard warning.
-
-- **Glow:** red glow and ping ring. Passes on the light skies (W1 R1 P1, W2 R1 P1).
-- **High contrast:** the same, with a white edge on the glow and ring and a small "!" badge so the cue does not rely on colour. Passes on every background. Needed on W1 R3 P1 (dusk sky) and W5 R1 P1 (dark forest).
+There are four hazard warnings, all in the same soft red (`#FF2D55`), and none of them scale the hazard. Red glow is a glow and ping ring. Shape glow follows the outline of the hazard. Double ping has two rings that chase each other outward. Siren has two beams that sweep round. Each of the last three plays next to the red glow for comparison. The developer panel for the hazard warning shows a contrast check of that red against the play area of each background (WCAG 1.4.11, at least 3 : 1). This red is under 3 : 1 on all four backgrounds: about 2.3 and 2.2 on the light skies (W1 R1 P1, W2 R1 P1), 1.4 on W1 R3 P1 (dusk sky) and 1.0 on W5 R1 P1 (dark forest). The larger size, the pulse and the ping ring carry the warning.
 
 ## For the developer
 
@@ -45,13 +42,13 @@ This handoff follows the app repo rules in `.ai/rules/`:
 - **Motion.** Described as Flame effects (ScaleEffect, MoveEffect, MoveAlongPathEffect, OpacityEffect, RotateEffect, SequenceEffect). Timed steps are effects or timer components, never `Future.delayed`. Curves use Flutter's names (`easeOut`, `easeOutBack`, `elasticOut` and so on).
 - **Lottie.** Bursts are Lottie one-shots: spawn at the event point, play once, remove at the end. Load them through `Flame.bundle` with no `assets/` prefix. Never use `rootBundle` or a plain asset loader: streamed assets are not in the app bundle and show blank on a device (`game-content-and-assets.md`). The `lottie/cfo/...` paths in the config are placeholders; where shared game effects live under `assets/` is your call.
 - **Words.** Text the player sees (`banner_text`, `praise`) goes in `lib/l10n/app_en.arb`, not in the level JSON.
-- **Colours.** Hex values in the config become named `VividColors` tokens. New ones this lab needs: hazard warning red `#CC1F0E`, warning keyline `#FFFFFF`, coin edge `#E39A00`, coin edge light `#FFDE6B`, coin edge dark `#A86400`.
+- **Colours.** Hex values in the config become named `VividColors` tokens. New ones this lab needs: hazard warning red `#FF2D55`, coin edge `#E8A200`, coin edge highlight `#FFD75A`.
 - **Git.** Commits here use `type(scope): description` with no AI attribution.
 
 ### Things the lab fakes
 
 - **Wing flap.** The lab folds strips of the flat hazard sprite. In the app, export the wings as their own layers (they are separate vectors in Figma) and rotate each about its shoulder.
-- **Coin edge.** Drawn in code. In the app, two layers (face and edge) or an 8 frame sprite sheet.
+- **Coin edge.** Drawn in code as one flat colour with a soft highlight band near side profile. In the app, two layers (face and edge) or an 8 frame sprite sheet.
 - **Crystal.** Drawn in code. `art/crystal.svg` is a still of the shape. It needs final art.
 - **Surprised bat face** and **coin counter** are drawn in code and need real art.
 

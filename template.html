@@ -90,7 +90,7 @@ const CFG={
        vanishSeconds:0.10, trailGhosts:5,
        playerSquashX:1.12, playerSquashY:0.86, playerSquashSeconds:0.07, playerSettleSeconds:0.4,
        slotBumpScale:1.3, slotLottie:'lottie/cfo/cfo_slot_ping.json', slotLottieSize:110, pipPopScale:1.8},
-    B:{soakSeconds:0.09, soakEndScale:0.2, ringFlashSeconds:0.45, rippleLottie:'lottie/cfo/cfo_soak_ripple.json', rippleSize:262,
+    B:{color:'#FFC400', lightColor:'#FFE873', soakSeconds:0.09, soakEndScale:0.2, ringFlashSeconds:0.45, rippleLottie:'lottie/cfo/cfo_soak_ripple.json', rippleSize:262,
        playerPulseScale:1.14, playerPulseSeconds:0.08, playerSettleSeconds:0.45,
        slotBumpScale:1.3, slotLottie:'lottie/cfo/cfo_slot_ping.json', slotLottieSize:110, pipPopScale:1.8},
     W:{praise:['Good!','Great!','Super!']},
@@ -110,8 +110,14 @@ const CFG={
     spawn:{raysLottie:'lottie/cfo/cfo_spawn_rays.json', raysSize:210, popInSeconds:0.2, holdSeconds:0.15, shadowMinWidth:16, shadowMaxWidth:56, shadowMinAlpha:0.15, shadowMaxAlpha:0.45},
     bubble:{bubbleRadius:40, bubbleBob:0.03, fallSpeed:170, popLottie:'lottie/cfo/cfo_bubble_pop.json', popSize:170},
     line:{count:4, spacingX:60, staggerY:70, praise:['+1','+2','+3','+4']},
-    tell:{hazardScale:1.15, glowHz:2.2, glowColor:'#CC1F0E', glowRadius:50, glowMinAlpha:0.25, glowMaxAlpha:0.95, ringStartRadius:30, ringEndRadius:54, ringWidth:3.5,
+    tell:{hazardScale:1.15, glowHz:2.2, glowColor:'#FF2D55', glowRadius:50, glowMinAlpha:0.15, glowMaxAlpha:0.6, glowCore:0.8, ringStartRadius:30, ringEndRadius:54, ringWidth:3, ringAlpha:0.65,
           keylineColor:'#FFFFFF', keylineWidth:2.5, badgeSize:10, badgeBob:2, minContrast:3},
+    rim:{hazardScale:1.15, glowColor:'#FFB02E', glowBlur:13, glowPasses:4, shadeColor:'#3A1D5C', shadeBlur:22, shadeAlpha:0.6, pulseHz:1.6, minAlpha:0.45, maxAlpha:1},
+    marks:{hazardScale:1.15, count:3, beatHz:1.6, radius:31, length:11, width:4.5, color:'#FFD75A', outlineColor:'#3A1D5C', outlineWidth:1.6, alpha:0.92},
+    land:{hazardScale:1.15, minWidth:18, maxWidth:62, color:'#3A1D5C', minAlpha:0.2, maxAlpha:0.5, ringColor:'#FFD75A', ringAlpha:0.75, ringHz:1.6, ringWidth:2.5},
+    shape:{hazardScale:1.15, glowColor:'#FF2D55', glowBlur:15, glowPasses:3, flashHz:2.2, minAlpha:0.15, maxAlpha:0.65},
+    double:{hazardScale:1.15, glowColor:'#FF2D55', glowRadius:46, glowHz:2.2, glowMinAlpha:0.12, glowMaxAlpha:0.5, ringCount:2, ringSeconds:0.9, ringStartRadius:28, ringEndRadius:62, ringWidth:2.5, ringAlpha:0.6},
+    siren:{hazardScale:1.15, glowColor:'#FF2D55', glowRadius:46, baseAlpha:0.3, beamCount:2, beamRadius:58, beamArc:1.0, beamAlpha:0.55, spinHz:1.1},
     wings:{flapHz:3.2, wingLift:0.12, wingFold:0.07, buzzHz:6, buzzFold:0.12, hitFlapHz:9, hitWingLift:0.3, rockAngle:0.12, rockHz:1.1}
 
   },
@@ -122,7 +128,7 @@ const CFG={
             bannerText:'Round complete!', bannerDelay:0.2, bannerInSeconds:0.3, bannerHoldSeconds:1.3,
             confettiCount:70, confettiGravity:520, hopHeight:26, hopSeconds:0.34}
   },
-  coin3d:{thickness:8, edgeColor:'#E39A00', edgeLight:'#FFDE6B', edgeDark:'#A86400'},
+  coin3d:{thickness:7, edgeColor:'#E8A200', edgeLight:'#FFD75A'},
   hit:{
     today:{blinkLow:0.3, blinkPeriod:0.45, starRadius:14, starSpin:3},
     A:{hitStopSeconds:0.06, bonkLottie:'lottie/cfo/cfo_bonk.json', bonkSize:190, shake:5, shakeSeconds:0.25,
@@ -235,7 +241,7 @@ function pickupA(it,n,text){const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.co
   if(text){const i=Math.min(2,n-1);const q=popup(text,k.popupSizes[i],k.popupColors[i]);if(v&&v.numberBumpAt){tw(q,'s',v.numberBumpScale,0.08,'easeOut',v.numberBumpAt);tw(q,'s',1,0.25,'elasticOut',v.numberBumpAt+0.08);}}}
 function catchSoak(it){const c=CFG.pickup.B,p=S.pin;
   tw(it,'x',px(),c.soakSeconds,'easeIn');tw(it,'y',PIN.ringY,c.soakSeconds,'easeIn');tw(it,'sx',c.soakEndScale,c.soakSeconds,'easeIn');tw(it,'sy',c.soakEndScale,c.soakSeconds,'easeIn');
-  at(c.soakSeconds,()=>{it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,ITEMS[itemIx]);
+  at(c.soakSeconds,()=>{it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,{c:c.color,l:c.lightColor});
     tw(p,'sx',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sy',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sx',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);tw(p,'sy',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);});}
 function eyes(mode,seconds){const e={mode,s:0};S.pin.eyes=e;tw(e,'s',1,CFG.pickup.face.eyeInSeconds,'easeOutBack');at(seconds,()=>{tw(e,'s',0,0.12,'easeIn');at(0.13,()=>{if(S.pin.eyes===e)S.pin.eyes=null;});});}
 function flyTo(it,to,seconds,arcH,endScale,done){it.state='fly';it.u=0;const p0={x:it.x,y:it.y},p1={x:(p0.x+to.x)/2,y:Math.min(p0.y,to.y)-arcH};
@@ -286,12 +292,18 @@ const FALL={
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
     for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1,c.praise[i]),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true});
     endAt=gt+t0+dt*c.count+1.4;},
-  tell(){tellDemo([['today',-110,'Today'],[warnStyle(),110,'With warning']]);},
+  tell(){tellDemo([['today',-110,'Today'],['glow',110,'With warning']]);},
+  rim(){tellDemo([['today',-110,'Today'],['rim',110,'Soft glow']]);},
+  marks(){tellDemo([['today',-110,'Today'],['marks',110,'Grumble marks']]);},
+  land(){tellDemo([['today',-110,'Today'],['land',110,'Landing spot']]);},
+  shape(){tellDemo([['glow',-110,'Red glow'],['shape',110,'Shape glow']]);},
+  double(){tellDemo([['glow',-110,'Red glow'],['double',110,'Double ping']]);},
+  siren(){tellDemo([['glow',-110,'Red glow'],['siren',110,'Siren']]);},
   tellB(){tellDemo([['glow',-110,'Glow'],['keyline',110,'High contrast']]);},
   wings(){tellDemo([['today',-110,'Today'],['idle',110,T.haz[0].mode==='rock'?'With rocking':'With wing flap']]);}
 };
 
-function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{const b={x:PIN.x+dx,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,tell:(m==='glow'||m==='keyline')?m:null,still:m==='today'};S.bats.push(b);S.labels.push({x:PIN.x+dx,y:SKY_Y-38,t:label});
+function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{const b={x:PIN.x+dx,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,tell:(m==='today'||m==='idle')?null:m,still:m==='today'};S.bats.push(b);S.labels.push({x:PIN.x+dx,y:SKY_Y-38,t:label});
     upd.push(d=>{b.t+=d;b.y+=CFG.shared.fallSpeed*d;if(b.tell){b.sx=b.sy=CFG.fall.tell.hazardScale;}if(b.y>GROUND-20){b.alpha=Math.max(0,b.alpha-d*6);if(b.alpha<=0){b.state='gone';return false;}}});});});endAt=gt+3.0;}
 
 
@@ -386,7 +398,7 @@ function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.
 function drawPin(){const p=S.pin,px=PIN.x+p.dx;
   // player pin, anchored at the tip so squash keeps it planted
   g.save();g.globalAlpha=p.alpha;g.translate(px,PIN.tip+p.dy);g.rotate(p.rot);g.scale(p.sx,p.sy);g.drawImage(IMG.pin,-PIN.w/2,-PIN.h,PIN.w,PIN.h+1);
-  if(p.tint>0.01){g.globalAlpha=p.tint;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.lineWidth=9;g.strokeStyle=ITEMS[itemIx].l;g.shadowColor=ITEMS[itemIx].c;g.shadowBlur=18;g.stroke();}
+  if(p.tint>0.01){g.globalAlpha=p.tint;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.lineWidth=9;g.strokeStyle=CFG.pickup.B.lightColor;g.shadowColor=CFG.pickup.B.color;g.shadowBlur=18;g.stroke();}
   if(S.power){const c=CFG.big.starpower,t=gt-S.power.t0,left=S.power.dur-t,hue=(gt*c.hueSpeed)%360;g.globalAlpha=p.alpha*(left<c.warnSeconds?(Math.sin(gt*34)>0?1:0.25):1);g.shadowColor='hsl('+hue+',100%,60%)';g.shadowBlur=20;g.strokeStyle='hsl('+hue+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.stroke();
     g.shadowBlur=0;}
   if(p.eyes&&p.eyes.s>0.01){const e=p.eyes;[-10.3,8.4].forEach((ex,i)=>{g.save();g.globalAlpha=p.alpha;g.shadowBlur=0;g.translate(ex,-67.1);g.scale(e.s,e.s);g.fillStyle='#fff';g.beginPath();g.arc(0,0,7,0,6.283);g.fill();
@@ -408,23 +420,51 @@ function rgba(hex,a){const c=hexRgb(hex);return 'rgba('+Math.round(c[0]*255)+','
 function drawWarn(b,style){const c=CFG.fall.tell,q=0.5+0.5*Math.sin(b.t*c.glowHz*6.283),ph=(b.t*c.glowHz)%1,R=c.ringStartRadius+(c.ringEndRadius-c.ringStartRadius)*ph;
   g.save();g.globalAlpha=b.alpha*(c.glowMinAlpha+(c.glowMaxAlpha-c.glowMinAlpha)*q);
   if(style==='keyline'){const gw=g.createRadialGradient(b.x,b.y,c.glowRadius*0.6,b.x,b.y,c.glowRadius*1.16);gw.addColorStop(0,rgba(c.keylineColor,0));gw.addColorStop(0.62,rgba(c.keylineColor,0.85));gw.addColorStop(1,rgba(c.keylineColor,0));g.fillStyle=gw;g.beginPath();g.arc(b.x,b.y,c.glowRadius*1.16,0,6.283);g.fill();}
-  const gr=g.createRadialGradient(b.x,b.y,14,b.x,b.y,c.glowRadius);gr.addColorStop(0,c.glowColor);gr.addColorStop(0.55,rgba(c.glowColor,0.6));gr.addColorStop(1,rgba(c.glowColor,0));g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,c.glowRadius,0,6.283);g.fill();
-  g.globalAlpha=b.alpha*(1-ph)*0.95;
+  const gr=g.createRadialGradient(b.x,b.y,14,b.x,b.y,c.glowRadius);gr.addColorStop(0,rgba(c.glowColor,c.glowCore));gr.addColorStop(0.5,rgba(c.glowColor,c.glowCore*0.5));gr.addColorStop(1,rgba(c.glowColor,0));g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,c.glowRadius,0,6.283);g.fill();
+  g.globalAlpha=b.alpha*(1-ph)*c.ringAlpha;
   if(style==='keyline'){g.strokeStyle=c.keylineColor;g.lineWidth=c.ringWidth+2*c.keylineWidth;g.beginPath();g.arc(b.x,b.y,R,0,6.283);g.stroke();}
   g.strokeStyle=c.glowColor;g.lineWidth=c.ringWidth;g.beginPath();g.arc(b.x,b.y,R,0,6.283);g.stroke();g.restore();}
+// Softer warnings with no red. Each uses a dark and a white tone together, so one of them always stands out.
+const TINT={};function tinted(k,col){const id=k+col;if(!TINT[id]){const s=IMG[k],c=document.createElement('canvas');c.width=s.naturalWidth;c.height=s.naturalHeight;const x=c.getContext('2d');x.drawImage(s,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);TINT[id]=c;}return TINT[id];}
+// Soft glow: a warm amber glow hugs the shape of the hazard and gently breathes, over a soft plum shade. No white, no hard edge.
+function drawRim(hz,b){const c=CFG.fall.rim,q=0.5+0.5*Math.sin(b.t*c.pulseHz*6.283),k=cv.width/VIEW.w;g.save();
+  g.shadowColor=c.shadeColor;g.shadowBlur=c.shadeBlur*k;drawHaz(hz,b,tinted(hz.k,c.shadeColor),0,0,c.shadeAlpha);
+  g.shadowColor=c.glowColor;g.shadowBlur=c.glowBlur*k;const a=c.minAlpha+(c.maxAlpha-c.minAlpha)*q,im=tinted(hz.k,c.glowColor);for(let i=0;i<c.glowPasses;i++)drawHaz(hz,b,im,0,0,a);g.restore();}
+// Grumble marks: three little cartoon lines pop off the hazard on each beat.
+function drawMarks(b){const c=CFG.fall.marks,ph=(b.t*c.beatHz)%1,k=CURVES.easeOutBack(Math.min(1,ph/0.35)),a=ph<0.6?1:1-(ph-0.6)/0.4;g.save();g.globalAlpha=b.alpha*a*c.alpha;g.lineCap='round';
+  for(let i=0;i<c.count;i++){const an=-Math.PI/2+(i-(c.count-1)/2)*0.55+0.5,r0=c.radius+3*k,r1=r0+c.length*k*(i===1?1.25:1),x0=b.x+Math.cos(an)*r0,y0=b.y+Math.sin(an)*r0,x1=b.x+Math.cos(an)*r1,y1=b.y+Math.sin(an)*r1;
+    g.strokeStyle=c.outlineColor;g.lineWidth=c.width+2*c.outlineWidth;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.strokeStyle=c.color;g.lineWidth=c.width;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
+  g.restore();}
+// Landing spot: a shadow on the bridge shows where the hazard will land, with a ring that pings.
+function drawLand(b){const c=CFG.fall.land,q=Math.max(0,Math.min(1,(b.y-SKY_Y)/(CONTACT_Y-SKY_Y))),w=(c.minWidth+(c.maxWidth-c.minWidth)*q)/2,ph=(b.t*c.ringHz)%1;g.save();
+  g.globalAlpha=b.alpha*(c.minAlpha+(c.maxAlpha-c.minAlpha)*q);g.fillStyle=c.color;g.beginPath();g.ellipse(b.x,GROUND+4,w,w*0.24,0,0,6.283);g.fill();
+  g.globalAlpha=b.alpha*(1-ph)*c.ringAlpha;g.strokeStyle=c.ringColor;g.lineWidth=c.ringWidth;g.beginPath();g.ellipse(b.x,GROUND+4,w*(1+0.7*ph),w*0.24*(1+0.7*ph),0,0,6.283);g.stroke();g.restore();}
+// More red warnings, all in the v1 red. None of them scale the hazard.
+function redGlow(b,col,R,a){g.globalAlpha=Math.max(0,b.alpha*a);const gr=g.createRadialGradient(b.x,b.y,14,b.x,b.y,R);gr.addColorStop(0,rgba(col,0.8));gr.addColorStop(0.5,rgba(col,0.4));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,R,0,6.283);g.fill();}
+function redRing(b,col,r,w,a){if(a<=0.01)return;g.globalAlpha=b.alpha*a;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(b.x,b.y,r,0,6.283);g.stroke();}
+function drawWarn2(hz,b,style){const c=CFG.fall[style];g.save();
+  if(style==='shape'){ // the glow follows the hazard's own outline and flashes
+    const q=0.5+0.5*Math.sin(b.t*c.flashHz*6.283),k=cv.width/VIEW.w,im=tinted(hz.k,c.glowColor);g.shadowColor=c.glowColor;g.shadowBlur=c.glowBlur*k;for(let i=0;i<c.glowPasses;i++)drawHaz(hz,b,im,0,0,c.minAlpha+(c.maxAlpha-c.minAlpha)*q);}
+  else if(style==='double'){ // softer glow, two rings chase each other outward
+    const q=0.5+0.5*Math.sin(b.t*c.glowHz*6.283);redGlow(b,c.glowColor,c.glowRadius,c.glowMinAlpha+(c.glowMaxAlpha-c.glowMinAlpha)*q);
+    for(let i=0;i<c.ringCount;i++){const ph=((b.t/c.ringSeconds)+i/c.ringCount)%1;redRing(b,c.glowColor,c.ringStartRadius+(c.ringEndRadius-c.ringStartRadius)*CURVES.easeOut(ph),c.ringWidth*(1-0.4*ph),(1-ph)*c.ringAlpha);}}
+  else if(style==='siren'){ // steady glow with two soft beams that sweep round, like a warning light
+    redGlow(b,c.glowColor,c.glowRadius,c.baseAlpha);g.globalAlpha=b.alpha*c.beamAlpha;
+    for(let i=0;i<c.beamCount;i++){const a0=b.t*c.spinHz*6.283+i*6.283/c.beamCount;const gr=g.createRadialGradient(b.x,b.y,10,b.x,b.y,c.beamRadius);gr.addColorStop(0,rgba(c.glowColor,0.8));gr.addColorStop(1,rgba(c.glowColor,0));g.fillStyle=gr;g.beginPath();g.moveTo(b.x,b.y);g.arc(b.x,b.y,c.beamRadius,a0-c.beamArc/2,a0+c.beamArc/2);g.closePath();g.fill();}}
+  g.restore();}
 // A shape cue that does not rely on colour: a small "!" badge riding on the hazard.
 function drawBadge(b){const c=CFG.fall.tell,r=c.badgeSize,x=b.x+25,y=b.y-27+Math.sin(b.t*c.glowHz*6.283)*c.badgeBob;g.save();g.globalAlpha=b.alpha;
   g.fillStyle=c.keylineColor;g.beginPath();g.arc(x,y,r+2.5,0,6.283);g.fill();g.fillStyle=c.glowColor;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();
   g.fillStyle=c.keylineColor;g.font='700 '+(r*1.6)+'px Fredoka, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('!',x,y+0.5);g.restore();}
 // Hazard idle. The lab folds the two wing strips of the flat sprite about their seams.
 // In Flame: export the wings as their own layers (they are separate vectors in Figma) and rotate each about its shoulder.
-function drawHaz(hz,b){const im=IMG[hz.k],c=CFG.fall.wings,Z=58,fast=!!b.flap;let lift=0,fold=1,rock=0;
+function drawHaz(hz,b,im_,ox,oy,al){const im=im_||IMG[hz.k],c=CFG.fall.wings,Z=58,fast=!!b.flap;let lift=0,fold=1,rock=0;
   if(!b.still){if(hz.mode==='rock')rock=c.rockAngle*Math.sin(gt*c.rockHz*6.283)*(fast?2:1);
     else if(hz.mode==='buzz'){fold=1-c.buzzFold*(0.5+0.5*Math.sin(gt*c.buzzHz*6.283))*(fast?1.8:1);}
     else{const s=Math.sin(gt*(fast?c.hitFlapHz:c.flapHz)*6.283);lift=(fast?c.hitWingLift:c.wingLift)*s;fold=1-c.wingFold*(0.5+0.5*s)*(fast?2.2:1);}}
-  g.save();g.globalAlpha=Math.max(0,Math.min(1,b.alpha));g.translate(b.x,b.y);g.rotate(b.rot+rock);g.scale(b.sx,b.sy);
+  g.save();g.globalAlpha=Math.max(0,Math.min(1,b.alpha*(al===undefined?1:al)));g.translate(b.x+(ox||0),b.y+(oy||0));g.rotate(b.rot+rock);g.scale(b.sx,b.sy);
   if(b.still||hz.mode==='rock'){g.drawImage(im,-Z/2,-Z/2,Z,Z);g.restore();return;}
-  const iw=im.naturalWidth,ih=im.naturalHeight,y0=hz.y0||0,o=0.4;
+  const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,y0=hz.y0||0,o=0.4;
   // left wing strip, then right: scaled and sheared about the seam so the join never opens
   g.save();g.translate(hz.a*Z-Z/2,0);g.transform(fold,lift,0,1,0,0);g.drawImage(im,0,y0*ih,(hz.a*Z+o)/Z*iw,(1-y0)*ih,-hz.a*Z,y0*Z-Z/2,hz.a*Z+o,(1-y0)*Z);g.restore();
   g.save();g.translate(hz.b*Z-Z/2,0);g.transform(fold,-lift,0,1,0,0);g.drawImage(im,(hz.b*Z-o)/Z*iw,y0*ih,((1-hz.b)*Z+o)/Z*iw,(1-y0)*ih,-o,y0*Z-Z/2,(1-hz.b)*Z+o,(1-y0)*Z);g.restore();
@@ -435,10 +475,13 @@ function drawHaz(hz,b){const im=IMG[hz.k],c=CFG.fall.wings,Z=58,fast=!!b.flap;le
 // Coin with a visible edge. Face width follows cos, edge width follows sin, so it never goes paper thin.
 function drawCoin(x,y,size,ang,alpha,sx,sy){const c=CFG.coin3d,r=size/2,cs=Math.cos(ang),sn=Math.sin(ang),w=Math.abs(cs),e=c.thickness*(size/58)*Math.abs(sn),dir=(cs*sn>=0?1:-1),rx=Math.max(r*w,0.01);
   g.save();g.globalAlpha=Math.max(0,Math.min(1,alpha));g.translate(x,y);g.scale(sx,sy);
-  const gr=g.createLinearGradient(-e/2-rx,0,e/2+rx,0);gr.addColorStop(0,c.edgeDark);gr.addColorStop(0.35,c.edgeColor);gr.addColorStop(0.55,c.edgeLight);gr.addColorStop(0.75,c.edgeColor);gr.addColorStop(1,c.edgeDark);g.fillStyle=gr;
-  g.beginPath();g.ellipse(-e/2,0,rx,r,0,0,6.283);g.fill();g.beginPath();g.ellipse(e/2,0,rx,r,0,0,6.283);g.fill();g.fillRect(-e/2,-r,e,2*r);
-  if(e>1.2){g.strokeStyle=rgba(c.edgeDark,0.55);g.lineWidth=0.8;for(let i=-3;i<=3;i++){const yy=i*r*0.26,hw=e/2+rx*Math.sqrt(Math.max(0,1-(yy/r)*(yy/r)))-rx;g.beginPath();g.moveTo(-dir*hw-dir*0,yy);g.lineTo(-dir*hw+dir*Math.min(e,2*hw),yy);}}
-  if(w>0.02)g.drawImage(IMG.coin,dir*e/2-r*w,-r,2*r*w,2*r);
+  // flat edge, in the same flat style as the art: one solid colour and one soft highlight band, no gradient
+  g.fillStyle=c.edgeColor;g.beginPath();g.ellipse(-e/2,0,rx,r,0,0,6.283);g.fill();g.beginPath();g.ellipse(e/2,0,rx,r,0,0,6.283);g.fill();g.fillRect(-e/2,-r,e,2*r);
+  // one centred highlight band that fades in only near side profile, so nothing jumps when the coin flips over
+  const hl=Math.max(0,Math.min(1,(Math.abs(sn)-0.8)/0.18)),band=c.thickness*(size/58)*0.24;
+  if(hl>0.01){g.globalAlpha*=hl*hl*(3-2*hl);g.fillStyle=c.edgeLight;g.beginPath();g.roundRect(-band/2,-r*0.62,band,r*1.24,band/2);g.fill();g.globalAlpha=Math.max(0,Math.min(1,alpha));}
+  // the face is hidden once it is too thin to read, instead of being squeezed into a sliver
+  if(rx>1.6)g.drawImage(IMG.coin,dir*e/2-r*w,-r,2*r*w,2*r);
   g.restore();}
 // Star power crystal. Its facets cycle through the same rainbow as the avatar ring it powers.
 function drawCrystal(x,y,h,alpha){const c=CFG.big.starpower,hue=(gt*c.hueSpeed)%360,k=h/56,sp=c.crystalHueSpread;
@@ -468,9 +511,9 @@ function draw(){
   drawStars(false);
   drawPin();
   S.bats.forEach(b=>{if(b.state==='gone')return;const hz=T.haz[(b.hz||0)%T.haz.length];
-    if(b.tell)drawWarn(b,b.tell);
+    if(b.tell==='glow'||b.tell==='keyline')drawWarn(b,b.tell);else if(b.tell==='rim')drawRim(hz,b);else if(b.tell==='land')drawLand(b);else if(b.tell&&b.tell!=='marks')drawWarn2(hz,b,b.tell);
 
-    drawHaz(hz,b);if(b.tell==='keyline')drawBadge(b);
+    drawHaz(hz,b);if(b.tell==='keyline')drawBadge(b);if(b.tell==='marks')drawMarks(b);
 
     if(b.face==='surprised'&&b.state==='bounce'&&T.id==='w1r3'){g.save();g.globalAlpha=b.alpha;g.translate(b.x,b.y);g.rotate(b.rot);g.scale(b.sx,b.sy);g.translate(-29,-29);
       g.fillStyle='#24254B';g.beginPath();g.roundRect(12.5,18.5,33,20,6);g.fill();g.beginPath();g.roundRect(22,36,14,7,3);g.fill();
@@ -505,13 +548,13 @@ function draw(){
 const KINDS={pop:['Pop and praise workshop',POP],pickup:['Sun drop pickup',PICKUP],hit:['Bat hit',HIT],fall:['While falling',FALL],big:['Power and finish',BIG]};
 const OPTS={
   pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
-  fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a red glow and a ring that pings outward. The lab picks the style that passes the contrast check on this background'],['tellB','Bat warning, both styles','Left is the red glow. Right is the high contrast style: white edge on the glow and ring, plus a small badge']],
+  fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
   big:[['starpower','Star power','A rainbow crystal floats down in a bubble, breaks into shards that pour into the avatar ring, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
   pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Pop and praise','Soft glints twinkle and float up, with a growing count on a streak'],['W','Pop and praise, with words','Same, with growing words instead of numbers'],['coin','Coin catch with counter bump','Coin falls from the sky, pops, flies to the counter, counter bumps and ticks up'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
   hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
 };
 const STEPS={
-  'pickup.B':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Soak','Item moves to the ring centre and shrinks','MoveEffect + ScaleEffect, easeIn','soakSeconds, soakEndScale'],['Ring flash','Ring glows in the item colour, two ripples, then small sparkles and dots that burst out past the ripples','Code stroke fade + Lottie one-shot','ringFlashSeconds, rippleLottie, rippleSize'],['Player pulse','Scale up then settle','ScaleEffect, easeOut then elasticOut','playerPulseScale, playerPulseSeconds, playerSettleSeconds']],
+  'pickup.B':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Soak','Item moves to the ring centre and shrinks','MoveEffect + ScaleEffect, easeIn','soakSeconds, soakEndScale'],['Ring flash','Ring glows gold, the same for every item, two ripples, then small sparkles and dots that burst out past the ripples','Code stroke fade + Lottie one-shot','ringFlashSeconds, rippleLottie, rippleSize'],['Player pulse','Scale up then settle','ScaleEffect, easeOut then elasticOut','playerPulseScale, playerPulseSeconds, playerSettleSeconds']],
   'pickup.C':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Contact','Twinkle float: five soft glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','Lottie one-shot at contact point, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Item pop','Scale up','ScaleEffect, easeOut','itemPopScale, itemPopSeconds'],['Player squash','Squash then settle, anchored at the pin tip','SequenceEffect of ScaleEffect, easeOut then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],['Vanish','Item shrinks to nothing and fades at the contact point','ScaleEffect + OpacityEffect easeIn, then RemoveEffect','vanishSeconds'],['Count popup','Bouncy text rises and fades; grows and warms in colour on a streak','TextComponent: ScaleEffect easeOutBack, MoveEffect, OpacityEffect','popupSizes, popupColors, popupRise, popup*Seconds']],
   'hit.A':[['Impact','60 ms hit-stop, impact star','Pause game time, Lottie one-shot','hitStopSeconds, bonkLottie, bonkSize'],['Screen shake','Short decaying shake','Camera MoveEffect noise','shake, shakeSeconds'],['Player squash','Squash then settle, anchored at the tip','SequenceEffect of ScaleEffect, elasticOut','playerSquashX/Y, playerSettleSeconds'],['Hazard','Bounces up and away with spin and wing flap','Velocity + gravity in update(), RemoveEffect off screen','hazardBounceVx/Vy, hazardGravity, hazardSpin'],['Dizzy stars','Three stars orbit an ellipse, passing behind the head; they pop one at a time','Code: priority swap by sin(angle), ScaleEffect + OpacityEffect on pop','starOrbitX/Y, starSpin, starPopTimes'],['Daze blink','Soft blink to 60%','OpacityEffect, sine','blinkLow, blinkPeriod, dazeSeconds'],['Ready','Small hop when the last star pops','ScaleEffect easeOutBack','readyHopScaleY, readyHopSeconds']],
   'hit.B':[['Impact','Impact star','Lottie one-shot','bonkLottie, bonkSize'],['Wobble','Player rocks about the pin tip, decaying','RotateEffect driven by a decaying sine','wobbleAngle, wobbleHz, wobbleDecay, wobbleSeconds'],['Coins','Two coins pop out, bounce once on the bridge, fade','Velocity + gravity in update(), OpacityEffect','coinCount, coinSize, coinVx/Vy, coinGravity, coinBounce, coinFadeAt'],['Hazard','Same bounce as A','See A','hazardBounce* keys'],['Stars and blink','Orbit, all pop together at the end; soft blink','See A','starOrbit*, blinkLow, blinkPeriod']],
@@ -525,7 +568,13 @@ const STEPS={
   'fall.spawn':[['Spawn','Light rays and glow behind the item, item pops in','Lottie one-shot + ScaleEffect easeOutBack','raysLottie, raysSize, popInSeconds, holdSeconds'],['Shadow','Ellipse on the bridge under the item; wider and darker as it nears','Small component updated from the item height','shadowMin/MaxWidth, shadowMin/MaxAlpha'],['Catch','Soak in','See Soak in','pickup.B keys']],
   'fall.bubble':[['Bubble','Translucent bubble around the item, gentle wobble, slower fall','Circle component parented to the item, scale wobble in update()','bubbleRadius, bubbleBob, fallSpeed'],['Pop','Bubble bursts into droplets, then the normal pop catch','Lottie one-shot, then pickup','popLottie, popSize']],
   'fall.line':[['Pattern','Items spawn in a diagonal line, evenly spaced','Spawner pattern, no new animation','count, spacingX, staggerY'],['Streak','Each catch pops with a growing count','See Pop and praise','praise']],
-  'fall.tell':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Red glow behind the hazard pulses in brightness. The hazard itself does not scale','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha'],['Ping ring','A red ring expands from the hazard and fades on each beat','Circle stroke: ScaleEffect + OpacityEffect, repeating','ringStartRadius, ringEndRadius, ringWidth'],['High contrast style','Used when the red alone is under minContrast against the play area. Adds a white edge to the glow and ring, and a small badge so the cue does not rely on colour','Second stroke under the ring, white halo circle, badge SpriteComponent parented to the hazard','keylineColor, keylineWidth, badgeSize, badgeBob, minContrast'],['Idle','Hazard keeps its gentle idle motion','See Bat idle','fall.wings keys']],
+  'fall.tell':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Red glow behind the hazard pulses in brightness. The hazard itself does not scale','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha, glowCore'],['Ping ring','A red ring expands from the hazard and fades on each beat','Circle stroke: ScaleEffect + OpacityEffect, repeating','ringStartRadius, ringEndRadius, ringWidth, ringAlpha'],['Idle','Hazard keeps its gentle idle motion','See Bat idle','fall.wings keys']],
+  'fall.shape':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Shape glow','A red glow follows the outline of the hazard and flashes brighter and dimmer. No circle, no ring. The hazard never scales','Tinted copy of the hazard sprite behind it with a blur (MaskFilter.blur on the paint), or a pre-blurred glow sprite. OpacityEffect sine, infinite','glowColor, glowBlur, glowPasses, flashHz, minAlpha, maxAlpha']],
+  'fall.double':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Softer red glow than v1, pulsing','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha'],['Rings','Two rings expand and fade, half a cycle apart, so one is always on screen','Two circle strokes: ScaleEffect easeOut + OpacityEffect, repeating, offset start','ringCount, ringSeconds, ringStartRadius, ringEndRadius, ringWidth, ringAlpha']],
+  'fall.siren':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Steady red glow, no pulse','Circle with radial gradient','glowColor, glowRadius, baseAlpha'],['Beams','Two soft red beams sweep round the hazard like a warning light','One beam sprite (wedge with a radial fade) used twice, RotateEffect linear, infinite','beamCount, beamRadius, beamArc, beamAlpha, spinHz']],
+  'fall.rim':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','A soft amber glow follows the shape of the hazard and breathes brighter and dimmer. A soft plum shade sits under it so the glow still reads on light skies. No hard edge. The hazard never scales','Tinted copy of the hazard sprite behind it with a blur (MaskFilter.blur on the paint), or a pre-blurred glow sprite. OpacityEffect sine, infinite','glowColor, glowBlur, glowPasses, shadeColor, shadeBlur, shadeAlpha, pulseHz, minAlpha, maxAlpha']],
+  'fall.marks':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Marks','Three short lines pop out above the hazard on each beat, then fade. Soft yellow with a plum outline','Small Lottie loop or three RectangleComponents parented to the hazard: ScaleEffect easeOutBack then OpacityEffect, repeating','count, beatHz, radius, length, width, color, outlineColor, outlineWidth, alpha']],
+  'fall.land':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Shadow','A dark shadow on the bridge under the hazard. Wider and darker as the hazard nears','Small component updated from the hazard height','minWidth, maxWidth, color, minAlpha, maxAlpha'],['Ring','A soft yellow ring pings out from the shadow on each beat','Ellipse stroke: ScaleEffect + OpacityEffect, repeating','ringColor, ringAlpha, ringHz, ringWidth']],
   'fall.tellB':[['Glow','Left. Red glow and ping ring only','See Bat warning','fall.tell keys'],['High contrast','Right. Same timing, with a white edge on the glow and ring and a small badge. Passes the contrast check on every background in the lab','See Bat warning','keylineColor, keylineWidth, badgeSize, badgeBob']],
   'fall.wings':[['Wings','Wings lift and fold a little, a few times a second. Insects fold their wings quickly instead of lifting them','Wing layers as child SpriteComponents, RotateEffect about the shoulder, sine, infinite. The lab fakes it by folding strips of the flat sprite','flapHz, wingLift, wingFold, buzzHz, buzzFold'],['No wings','A hazard with no wings rocks gently side to side','RotateEffect, sine, infinite','rockAngle, rockHz'],['On a hit','Faster, bigger flap while it bounces away','Same effect with the hit values','hitFlapHz, hitWingLift']],
   'big.starpower':[['Crystal','A faceted crystal floats down in a bubble. Its facets cycle through the rainbow, a glint sweeps across it and a small star twinkles at the tip. Drawn in code in the lab; needs final art','Sprite with a hue ColorEffect, or a short looping Lottie','crystalSize, crystalHueSpread, hueSpeed'],['Break','Bubble pops. The crystal breaks into rainbow shards that jump outward, then pour into the avatar ring','Particles or small SpriteComponents: MoveEffect easeOut, then MoveEffect + ScaleEffect easeIn to the ring centre','shardCount, shardBurst, shardOutSeconds, shardInSeconds'],['Power on','Gold flash as the shards land, player squash','Lottie one-shot + ScaleEffect','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through the same hues as the crystal, with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
@@ -537,7 +586,7 @@ const STEPS={
   'pickup.today':[['Reference only','How the game behaves now, rebuilt from the capture','None','']],
   'hit.today':[['Reference only','How the game behaves now, rebuilt from the capture','None','']]
 };
-['pickup.coin','pickup.coin2','pickup.coinline','hit.B'].forEach(k=>STEPS[k].push(['Coin spin','The coin has a visible edge. As it turns the face narrows and the edge widens, so it reads as a solid coin and never goes paper thin','Two layers: face sprite with scale x = cos of the turn, edge shape with width = thickness times sin of the turn. Or an 8 frame sprite sheet','thickness, edgeColor, edgeLight, edgeDark']));
+['pickup.coin','pickup.coin2','pickup.coinline','hit.B'].forEach(k=>STEPS[k].push(['Coin spin','The coin has a visible edge. As it turns the face narrows and the edge widens, so it reads as a solid coin and never goes paper thin','Two layers: face sprite with scale x = cos of the turn, edge shape with width = thickness times sin of the turn, one flat colour with a soft highlight band and no gradient. Or an 8 frame sprite sheet','thickness, edgeColor, edgeLight']));
 function devNotes(kind,opt){
   const key=kind+'.'+opt,rows=STEPS[key]||[];const P=CFG.pickup,HH=CFG.hit;let cfg=kind==='fall'&&opt==='tellB'?CFG.fall.tell:kind==='pop'?Object.assign({},P.A,P.C,CFG.pop[opt]):kind==='pickup'&&opt==='C'?Object.assign({},P.A,P.C):kind==='pickup'&&opt==='W'?Object.assign({},P.A,P.C,P.W):kind==='pickup'&&opt==='coinline'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},CFG.fall.line,P.coin2):kind==='pickup'&&opt==='coin2'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin2):kind==='pickup'&&opt==='coin'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin):kind==='pickup'&&opt==='face'?Object.assign({},P.B,P.face):kind==='hit'&&(opt==='surprised'||opt==='dizzy')?Object.assign({},HH.A,HH[opt]):CFG[kind][opt];
   if(opt.indexOf('coin')===0||(kind==='hit'&&opt==='B'))cfg=Object.assign({},cfg,CFG.coin3d);
@@ -546,8 +595,8 @@ function devNotes(kind,opt){
   const snake=o=>Array.isArray(o)?o.map(snake):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).map(([k,v])=>[sn(k),snake(v)])):o;
   let h='<table><tr><th>Moment</th><th>What happens</th><th>Build in Flame as</th><th>Config keys</th></tr>'+rows.map(r=>'<tr><td><b>'+tx(r[0])+'</b></td><td>'+tx(r[1])+'</td><td>'+tx(r[2])+'</td><td>'+sn(r[3])+'</td></tr>').join('')+'</table>';
   if(kind==='fall'&&(opt==='tell'||opt==='tellB')){const m=CFG.fall.tell.minContrast,f=v=>v.toFixed(1)+' : 1 '+(v>=m?'pass':'fail');
-    h+='<table><tr><th>Background</th><th>Play area</th><th>Glow</th><th>High contrast</th><th>Use</th></tr>'+TPL.map(t=>{const k=warnCheck(t);return '<tr><td><b>'+t.t+'</b></td><td>'+t.sky.map(s=>'<span title="'+s+'" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:3px;background:'+s+'"></span>').join('')+'</td><td>'+f(k.glow)+'</td><td>'+f(k.keyline)+'</td><td>'+(warnStyle(t)==='glow'?'Glow':'High contrast')+'</td></tr>';}).join('')+'</table>'+
-      '<div class="note">Contrast check: WCAG 1.4.11 asks for at least 3 : 1 between a graphic and what is next to it. Each row tests the warning colour against the average, darkest and lightest tones of the play area. Glow tests the red alone. High contrast passes when the red or its white edge clears 3 : 1 on every tone.</div>';}
+    h+='<table><tr><th>Background</th><th>Play area</th><th>Glow</th><th>Result</th></tr>'+TPL.map(t=>{const k=warnCheck(t);return '<tr><td><b>'+t.t+'</b></td><td>'+t.sky.map(s=>'<span title="'+s+'" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:3px;background:'+s+'"></span>').join('')+'</td><td>'+f(k.glow)+'</td><td>'+(k.glow>=m?'Clear':'Hard to see: red is close to this background')+'</td></tr>';}).join('')+'</table>'+
+      '<div class="note">Contrast check: WCAG 1.4.11 asks for at least 3 : 1 between a graphic and what is next to it. Each row tests the warning red against the average, darkest and lightest tones of the play area.</div>';}
   h+='<pre>"animation": '+JSON.stringify(snake(Object.assign({},opt==='today'?{}:CFG.shared,cfg||{})),null,2)+'</pre>';
   h+='<div class="note">'+(lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only. Spawn it at the event point, play once, remove at the end. The pickup Lotties use a magenta placeholder that is swapped for the item colour.<br>':'')+
     'Sizes and positions are design units: Figma px on the 1194 x 834 game frame. Turn them into screen ratios the way <code>docs/flame-sizing-strategy.md</code> does for this game (x over 1194, y over 834). Never ship pixel values.<br>Keys are shown in snake_case for the Freezed config model (<code>lib/models/</code>, one model per file). Curves use Flutter names. Timed steps are Flame effects or timer components, never <code>Future.delayed</code>.<br>Components are <code>*_component.dart</code> files in <code>lib/games/catch_falling_object/</code>. They read through facade methods on the game and never touch <code>ref</code> or providers.<br>Lottie files and art load through <code>Flame.bundle</code> with no <code>assets/</code> prefix. Never use <code>rootBundle</code> or a plain asset loader: streamed assets are not in the app bundle and would show blank on a device.<br>Words the player sees (<code>banner_text</code>, <code>praise</code>) go in <code>lib/l10n/app_en.arb</code>. Hex colours become named <code>VividColors</code> tokens.</div>';
@@ -557,7 +606,7 @@ function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full'
   document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.k===kind+'.'+opt));
   const o=OPTS[kind].find(x=>x[0]===opt);const G_=GROUPS.find(x=>x.items.some(i=>i[0]===kind&&i[1]===opt));document.getElementById('nowName').textContent=tx((G_?G_.t:KINDS[kind][0])+' / '+o[1]);devNotes(kind,opt);}
 const GROUPS=[
-  {id:'fall',t:'While falling',d:'What items and hazards do before they reach the player.',items:[['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell'],['fall','tellB']]},
+  {id:'fall',t:'While falling',d:'What items and hazards do before they reach the player.',items:[['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell'],['fall','shape'],['fall','double'],['fall','siren']]},
   {id:'pickup',t:'Sun drop pickup',d:'What happens when the player catches an item.',items:[['pickup','today'],['pickup','B'],['pickup','C'],['pickup','W']]},
   {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin'],['pickup','coin2'],['pickup','coinline']]},
   {id:'hit',t:'Bat hit',d:'What happens when a hazard hits the player.',items:[['hit','today'],['hit','A'],['hit','B'],['hit','surprised']]},
