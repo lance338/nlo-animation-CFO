@@ -19,12 +19,23 @@ Design tabs above the stage switch the art. Every animation runs on every design
 | W5 R1 P1 | W5R1P1 L3 | mushrooms | bugs |
 
 - **While falling:** spawn flash and shadow, bubble for a special item, catch line, hazard idle (wing flap or rocking), and four hazard warnings: red glow, shape glow, double ping and siren.
-- **Item pickup:** today (reference), soak in (one gold colour for every item), pop and praise, pop and praise with words.
-- **Coins:** coin catch with counter bump, coin catch float up, coin catch line float up. Coins spin with a visible edge.
+- **Item pickup:** today (reference), soak in (one gold colour for every item), twinkle pop, twinkle pop with words. The words are a list of strings, so the same popup can show +1, +2, +3 by changing them.
+- **Coins:** coin catch float up, coin catch line float up. Coins spin with a visible edge.
 - **Hazard hit:** today (reference), bonk and bounce, spin out, bonk with a surprised bat (W1 R3 P1 only).
 - **Power and finish:** star power (rainbow crystal), round complete.
 
 The two "today" buttons are rebuilt from a screen capture of the current game, for comparison.
+
+### Sound Lab
+
+The Sound Lab tab is the only place sounds are chosen. Nothing about sound lives in `CFG`. Each moment (item catch, coin catch, hazard hit, bubble pop, star power on, star power ending, hazard pops, round complete, Nova cheer) has a list of options. Tap one to hear it and use it. Picks are kept in the browser, and "Copy picks" gives the chosen file for each moment.
+
+The options come from two places: the Neelo Sound Library (`lance338/nlo-sound-library`) and the takes picked in the drag and drop Sound Lab (`lance338/dnd-neelo`). The files are in `sounds/`, listed in `sounds/sounds.json`.
+
+- Game code calls `sfx('catch')` and so on. In the app that is the `audioService` facade on the game, never a component with `ref`. Audio paths include the `assets/` prefix.
+- A streak plays the same file one step higher on each catch ("Rising notes on a streak").
+- Files in `sounds/` are normalized by `build_sounds.py`: one fixed gain toward -16.5 LUFS, then a peak limiter at -1.8 dBTP, no compression, MP3 44.1 kHz mono 128 kbps. The measured level of each file is in `sounds/sounds.json` and shown in the Sound Lab. A few short, peaky hits land below -16.5 because they reach the peak ceiling first.
+- The "today" buttons and the hazard warnings are silent.
 
 ### Hazard warning and contrast
 
@@ -74,7 +85,8 @@ All are 60 fps, shape layers only, transparent background.
 ```
 npm install                 # lottie-web, inlined into the page
 python3 build_lottie.py     # writes lottie/*.json
-python3 build.py            # template.html + art + lottie -> index.html
+python3 build_sounds.py     # only to refresh sounds/ from the two source repos
+python3 build.py            # template.html + art + lottie + sounds -> index.html
 ```
 
 `template.html` is the source. `index.html` is generated. `art/templates.json` lists the design tabs: art files, item colours, hazard wing strips and the sampled play area colours used by the contrast check.

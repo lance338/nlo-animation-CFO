@@ -6,6 +6,8 @@ def uri(p):
     return f"data:{m};base64,"+base64.b64encode(open(p,'rb').read()).decode()
 art={os.path.splitext(os.path.basename(p))[0]:uri(p) for p in sorted(glob.glob('art/*')) if not p.endswith('.json')}
 tpl=open('art/templates.json').read()
+slots=json.load(open('sounds/sounds.json'))
+snd=json.dumps({'slots':slots,'data':{o['id']:base64.b64encode(open('sounds/'+o['file'],'rb').read()).decode() for s in slots for o in s['opts']}})
 lot={os.path.basename(p)[:-5]:json.load(open(p)) for p in glob.glob('lottie/*.json')}
-out=t.replace('/*LOTTIE_LIB*/',lib).replace('/*ART*/',json.dumps(art)).replace('/*TPL*/',tpl).replace('/*LOTTIES*/',json.dumps(lot,separators=(',',':')))
+out=t.replace('/*LOTTIE_LIB*/',lib).replace('/*ART*/',json.dumps(art)).replace('/*TPL*/',tpl).replace('/*SND*/',snd).replace('/*LOTTIES*/',json.dumps(lot,separators=(',',':')))
 open('index.html','w').write(out); print(len(out)//1024,'KB')

@@ -34,6 +34,10 @@
   .opt .play{background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px}
   .opt.today .play{background:#8b87a8}
   .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tabs button.snd{border-color:var(--pur);color:var(--pur)}.tabs button.snd.on{background:var(--pur);color:#fff}
+  .labbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:8px 0 4px}.labbar select{font:inherit;font-size:13px}
+  .mini{border:1px solid var(--line);background:#fff;font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .slot{margin-top:16px}.slot .t{font-weight:700;font-size:15px}.slot .d{font-size:12.5px;color:var(--mut)}
   #tpl button.on{background:var(--acc);border-color:var(--acc)}
   .tabs button{border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:var(--mut)}
   .tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -109,7 +113,7 @@ const CFG={
   fall:{
     spawn:{raysLottie:'lottie/cfo/cfo_spawn_rays.json', raysSize:210, popInSeconds:0.2, holdSeconds:0.15, shadowMinWidth:16, shadowMaxWidth:56, shadowMinAlpha:0.15, shadowMaxAlpha:0.45},
     bubble:{bubbleRadius:40, bubbleBob:0.03, fallSpeed:170, popLottie:'lottie/cfo/cfo_bubble_pop.json', popSize:170},
-    line:{count:4, spacingX:60, staggerY:70, praise:['+1','+2','+3','+4']},
+    line:{count:4, spacingX:60, staggerY:70},
     tell:{hazardScale:1.15, glowHz:2.2, glowColor:'#FF2D55', glowRadius:50, glowMinAlpha:0.15, glowMaxAlpha:0.6, glowCore:0.8, ringStartRadius:30, ringEndRadius:54, ringWidth:3, ringAlpha:0.65,
           keylineColor:'#FFFFFF', keylineWidth:2.5, badgeSize:10, badgeBob:2, minContrast:3},
     rim:{hazardScale:1.15, glowColor:'#FFB02E', glowBlur:13, glowPasses:4, shadeColor:'#3A1D5C', shadeBlur:22, shadeAlpha:0.6, pulseHz:1.6, minAlpha:0.45, maxAlpha:1},
@@ -181,6 +185,22 @@ function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math
 function warnCheck(t){const c=CFG.fall.tell;return{glow:Math.min(...t.sky.map(s=>contrast(c.glowColor,s))),keyline:Math.min(...t.sky.map(s=>Math.max(contrast(c.glowColor,s),contrast(c.keylineColor,s))))};}
 function warnStyle(t){return warnCheck(t||T).glow>=CFG.fall.tell.minContrast?'glow':'keyline';}
 let itemIx=0;
+/* ----- Sound Lab: the only place sounds are chosen. Nothing about sound lives in CFG. ----- */
+const SND=/*SND*/;
+const LABKEY='nlo-cfo-soundlab-v1',LAB={on:true,vol:0.8,rise:1,timerLead:1.5,pick:{}};
+try{Object.assign(LAB,JSON.parse(localStorage.getItem(LABKEY)||'{}'));}catch(e){}
+SND.slots.forEach(s=>{if(!(LAB.pick[s.id]==='off'||s.opts.some(o=>o.id===LAB.pick[s.id])))LAB.pick[s.id]=s.default;});
+function saveLab(){try{localStorage.setItem(LABKEY,JSON.stringify(LAB));}catch(e){}}
+let AC=null;const BUF={};let LIVE=[];
+function audio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}
+function loadSound(id){if(BUF[id])return BUF[id];const ac=audio();if(!ac||!SND.data[id])return Promise.resolve(null);const b=atob(SND.data[id]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return BUF[id]=new Promise(res=>{try{const r=ac.decodeAudioData(u.buffer,res,()=>res(null));if(r&&r.catch)r.catch(()=>res(null));}catch(e){res(null);}});}
+function stopSounds(){LIVE.forEach(s=>{try{s.stop();}catch(e){}});LIVE=[];}
+function playOpt(slot,optId,rate){const s=SND.slots.find(x=>x.id===slot),op=s&&s.opts.find(x=>x.id===optId),ac=audio();if(!op||!ac)return;
+  Promise.all([loadSound(op.id),ac.state==='running'?0:ac.resume().catch(()=>0)]).then(([buf])=>{if(!buf)return;const src=ac.createBufferSource(),gn=ac.createGain();src.buffer=buf;src.playbackRate.value=rate||1;gn.gain.value=Math.min(4,op.gain)*LAB.vol;src.connect(gn);gn.connect(ac.destination);src.start();LIVE.push(src);src.onended=()=>{LIVE=LIVE.filter(x=>x!==src);};});}
+// Game code calls sfx('catch') and so on. Which file plays is decided only by the Sound Lab picks.
+function sfx(slot,o){if(!LAB.on||window.__hold)return;const id=LAB.pick[slot];if(!id||id==='off')return;playOpt(slot,id,o&&o.step?Math.pow(2,o.step*LAB.rise/12):1);}
+document.addEventListener('pointerdown',()=>{SND.slots.forEach(s=>{const id=LAB.pick[s.id];if(id&&id!=='off')loadSound(id);});},{once:true});
+const SOUND_OF={'pickup.B':['catch'],'pickup.C':['catch'],'pickup.W':['catch'],'pickup.coin':['coin'],'pickup.coin2':['coin'],'pickup.coinline':['coin'],'fall.spawn':['catch'],'fall.bubble':['bubble','catch'],'fall.line':['catch'],'big.starpower':['bubble','powerup','hazpop','timer'],'big.finish':['catch','finish','cheer'],'hit.A':['bonk'],'hit.B':['bonk'],'hit.surprised':['bonk']};
 const PIN={x:474,tip:691,w:102,h:117,top:574,ringY:625,ringR:47};
 const SLOTX=[375,486,597,707,819],SLOTY=H+50,PIPY=814,GROUND=706;
 
@@ -198,7 +218,7 @@ function fx(path,x,y,size,item){
 }
 
 /* ---------- Scene ---------- */
-function reset(){
+function reset(){stopSounds();
   tweens=[];timers=[];upd=[];freeze=0;fxLayer.innerHTML='';endAt=Infinity;
   seed=7;S={pin:{dx:0,dy:0,sx:1,sy:1,rot:0,alpha:1,tint:0,eyes:null},items:[],bat:null,bats:[],sparks:[],shards:[],confetti:[],banner:null,hud:null,power:null,pop:null,cam:{z:1},front:false,stars:null,coins:[],fluff:[],dots:[],popups:[],
      pips:(S&&cur&&last&&last.kind==='pickup'&&cur.kind==='pickup'&&cur.opt===last.opt&&cur.opt!=='C'&&S.pips<5)?S.pips:0,pipS:[1,1,1,1,1],slot:{s:1},daze:null,shake:null,stageRot:0,labels:null};
@@ -233,7 +253,7 @@ function dropItem(delay,life,onCatch,o){o=o||{};at(delay,()=>{const it=mkItem(o.
   if(o.spawnFlash){const c=CFG.fall.spawn;it.sx=it.sy=0;it.state='spawn';fx(c.raysLottie,it.x,it.y,c.raysSize,ITEMS[itemIx]);tw(it,'sx',1,c.popInSeconds,'easeOutBack');tw(it,'sy',1,c.popInSeconds,'easeOutBack');
     at(c.popInSeconds+c.holdSeconds,()=>{it.state='fall';go();});}
   else go();});}
-function pickupA(it,n,text){const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.coin)?S.pop:null;fx(v?v.popLottie:c.popLottie,it.x,it.y,v?v.popSize:c.popSize,it.coin?GOLD:ITEMS[itemIx]);
+function pickupA(it,n,text){sfx(it.coin?'coin':'catch',{step:(n||1)-1});const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.coin)?S.pop:null;fx(v?v.popLottie:c.popLottie,it.x,it.y,v?v.popSize:c.popSize,it.coin?GOLD:ITEMS[itemIx]);
   tw(it,'sx',c.itemPopScale,c.itemPopSeconds);tw(it,'sy',c.itemPopScale,c.itemPopSeconds);
   squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
   tw(it,'sx',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'sy',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'alpha',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);
@@ -241,7 +261,7 @@ function pickupA(it,n,text){const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.co
   if(text){const i=Math.min(2,n-1);const q=popup(text,k.popupSizes[i],k.popupColors[i]);if(v&&v.numberBumpAt){tw(q,'s',v.numberBumpScale,0.08,'easeOut',v.numberBumpAt);tw(q,'s',1,0.25,'elasticOut',v.numberBumpAt+0.08);}}}
 function catchSoak(it){const c=CFG.pickup.B,p=S.pin;
   tw(it,'x',px(),c.soakSeconds,'easeIn');tw(it,'y',PIN.ringY,c.soakSeconds,'easeIn');tw(it,'sx',c.soakEndScale,c.soakSeconds,'easeIn');tw(it,'sy',c.soakEndScale,c.soakSeconds,'easeIn');
-  at(c.soakSeconds,()=>{it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,{c:c.color,l:c.lightColor});
+  at(c.soakSeconds,()=>{sfx('catch');it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,{c:c.color,l:c.lightColor});
     tw(p,'sx',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sy',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sx',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);tw(p,'sy',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);});}
 function eyes(mode,seconds){const e={mode,s:0};S.pin.eyes=e;tw(e,'s',1,CFG.pickup.face.eyeInSeconds,'easeOutBack');at(seconds,()=>{tw(e,'s',0,0.12,'easeIn');at(0.13,()=>{if(S.pin.eyes===e)S.pin.eyes=null;});});}
 function flyTo(it,to,seconds,arcH,endScale,done){it.state='fly';it.u=0;const p0={x:it.x,y:it.y},p1={x:(p0.x+to.x)/2,y:Math.min(p0.y,to.y)-arcH};
@@ -259,21 +279,21 @@ const PICKUP={
         tw(d,'x',PIN.x+Math.cos(ang[i%12])*dist[i%12],T,'easeOut');tw(d,'y',PIN.ringY-Math.sin(ang[i%12])*dist[i%12],T,'easeOut');tw(d,'a',1,0.08,'easeOut');tw(d,'a',0,T*0.4,'easeIn',T*0.6);}});
     endAt=gt+2.0;},
   B(){dropItem(0.2,true,catchSoak);endAt=gt+2.2;},
-  C(){const c=CFG.pickup.C;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,'+'+(i+1)));endAt=gt+0.2+3*c.streakGap+1.6;},
+  C(){const c=CFG.pickup.C;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1));endAt=gt+0.2+3*c.streakGap+1.6;},
   W(){const c=CFG.pickup.C,w=CFG.pickup.W.praise;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,w[i]));endAt=gt+0.2+3*c.streakGap+1.6;},
   coin(){const c=CFG.pickup.coin,a=CFG.pickup.A;S.hud={n:120,s:1};
-    dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+    dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
       const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
     endAt=gt+3.5;},
   coin2(){const c=CFG.pickup.coin2,a=CFG.pickup.A;S.hud={n:120,s:1};
-    dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+    dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
       it.state='rise';it.spin=c.spinHz;tw(it,'y',it.y-c.riseHeight,c.riseSeconds,'easeOut');tw(it,'alpha',0,c.fadeSeconds,'easeIn',c.fadeDelay);
       upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
       at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
     endAt=gt+3.5;},
   coinline(){const c=CFG.fall.line,k=CFG.pickup.coin2,a=CFG.pickup.A,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;S.hud={n:120,s:1};
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
-    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>{fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
+    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
       it.state='rise';it.spin=k.spinHz;tw(it,'y',it.y-k.riseHeight,k.riseSeconds,'easeOut');tw(it,'alpha',0,k.fadeSeconds,'easeIn',k.fadeDelay);upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
       at(k.fadeDelay+k.fadeSeconds,()=>{it.state='gone';S.hud.n++;S.hud.s=1;tw(S.hud,'s',k.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,k.counterSettleSeconds,'elasticOut',0.07);});},
       {x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true,img:'coin',coin:true});
@@ -287,10 +307,10 @@ const POP={};['halo','twinkle','bloom','rise'].forEach(k=>{POP[k]=()=>{S.pop=CFG
 /* ----- while falling ----- */
 const FALL={
   spawn(){at(1.0,()=>tw(S.pin,'dx',110,0.55,'easeInOut'));dropItem(0.2,true,catchSoak,{x:PIN.x+110,startY:SKY_Y,shadow:true,spawnFlash:true});endAt=gt+3.2;},
-  bubble(){const c=CFG.fall.bubble;dropItem(0.2,true,it=>{it.bubble=false;fx(c.popLottie,it.x,it.y,c.popSize);pickupA(it,1);},{startY:SKY_Y,bubble:true,speed:c.fallSpeed,shadow:true});endAt=gt+3.4;},
+  bubble(){const c=CFG.fall.bubble;dropItem(0.2,true,it=>{it.bubble=false;sfx('bubble');fx(c.popLottie,it.x,it.y,c.popSize);pickupA(it,1);},{startY:SKY_Y,bubble:true,speed:c.fallSpeed,shadow:true});endAt=gt+3.4;},
   line(){const c=CFG.fall.line,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
-    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1,c.praise[i]),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true});
+    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true});
     endAt=gt+t0+dt*c.count+1.4;},
   tell(){tellDemo([['today',-110,'Today'],['glow',110,'With warning']]);},
   rim(){tellDemo([['today',-110,'Today'],['rim',110,'Soft glow']]);},
@@ -311,14 +331,14 @@ function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{co
 function sparkBurst(x,y,n,spd){for(let i=0;i<n;i++){const a=rnd()*6.283,v=spd*(0.4+rnd()*0.6);S.sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:1,s:0.6+rnd()*0.8,h:rnd()*360,life:0.5+rnd()*0.4,t:0});}}
 const BIG={
   starpower(){const c=CFG.big.starpower;
-    dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';const cx=it.x,cy=it.y;fx(CFG.fall.bubble.popLottie,cx,cy,CFG.fall.bubble.popSize);
+    dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';const cx=it.x,cy=it.y;sfx('bubble');sfx('powerup');at(Math.max(0,c.seconds-LAB.timerLead),()=>sfx('timer'));fx(CFG.fall.bubble.popLottie,cx,cy,CFG.fall.bubble.popSize);
       fx(c.flashLottie,px(),PIN.ringY,c.flashSize,GOLD);squashPin(1.15,0.85,0.07,0.45);
       const P={t0:gt,dur:c.seconds,trail:[]};S.power=P;let tT=0,tS=0;
       upd.push(d=>{const t=gt-P.t0;if(t>=P.dur){S.power=null;tw(S.pin,'dx',0,0.3,'easeOut');return false;}S.pin.dx=c.glide*Math.sin(6.283*t/P.dur);
         tT+=d;if(tT>=c.trailEvery){tT=0;P.trail.push({x:px(),h:(gt*c.hueSpeed)%360});if(P.trail.length>c.trailGhosts)P.trail.shift();}
         tS+=d;if(tS>=c.sparkEvery){tS=0;const a=rnd()*6.283;S.sparks.push({x:px()+Math.cos(a)*50,y:PIN.ringY+Math.sin(a)*50,vx:Math.cos(a)*20,vy:-30,a:1,s:0.5+rnd()*0.7,h:rnd()*360,life:0.5,t:0});}});
       const fallT=(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed;[1.5,2.9].forEach((tc,hi)=>at(tc-fallT,()=>{const tx_=PIN.x+c.glide*Math.sin(6.283*tc/c.seconds);const b={x:tx_,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,hz:hi};S.bats.push(b);
-        upd.push(d=>{b.y+=CFG.shared.fallSpeed*d;if(b.y>=CONTACT_Y-6){b.state='gone';fx(c.hazardPopLottie,b.x,b.y,c.hazardPopSize,{c:'#B48CFF',l:'#FFE45C'});sparkBurst(b.x,b.y,12,170);return false;}});}));
+        upd.push(d=>{b.y+=CFG.shared.fallSpeed*d;if(b.y>=CONTACT_Y-6){b.state='gone';sfx('hazpop');fx(c.hazardPopLottie,b.x,b.y,c.hazardPopSize,{c:'#B48CFF',l:'#FFE45C'});sparkBurst(b.x,b.y,12,170);return false;}});}));
     },{startY:SKY_Y,bubble:true,crystal:true});
     endAt=gt+0.2+1.1+c.seconds+0.9;},
 
@@ -331,7 +351,7 @@ const BIG={
 
 
   finish(){const c=CFG.big.finish;
-    dropItem(0.2,true,it=>{catchSoak(it);at(0.3,()=>{S.front=true;freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
+    dropItem(0.2,true,it=>{catchSoak(it);at(0.3,()=>{S.front=true;sfx('finish');at(0.45,()=>sfx('cheer'));freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
       tw(S.cam,'z',c.zoom,c.zoomInSeconds,'easeOutBack');tw(S.cam,'z',1,c.zoomOutSeconds,'easeInOut',c.holdSeconds);
       S.shake={amp:c.shake,t0:gt,dur:0.3};
       const B={text:c.bannerText,s:0,a:1,y:PIN.top-64};S.banner=B;tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'a',0,0.25,'easeIn',c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds);
@@ -361,11 +381,11 @@ const HIT={
   A(){hitA();},
   surprised(){hitA('surprised');},
   dizzy(){hitA(null,'dizzy');},
-  A_(face,eye){dropBat(b=>{const c=CFG.hit.A,D=CFG.shared.dazeSeconds;if(face)b.face=face;if(eye)eyes(eye,D);freeze=c.hitStopSeconds;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
+  A_(face,eye){dropBat(b=>{const c=CFG.hit.A,D=CFG.shared.dazeSeconds;if(face)b.face=face;if(eye)eyes(eye,D);sfx('bonk');freeze=c.hitStopSeconds;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
       S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
       bounceBat(b,c);stars('orbit',c,D,c.starPopTimes);daze(c.blinkLow,c.blinkPeriod,D);
       at(D,()=>{const p=S.pin;tw(p,'sy',c.readyHopScaleY,0.08);tw(p,'sx',0.94,0.08);tw(p,'sy',1,c.readyHopSeconds,'easeOutBack',0.08);tw(p,'sx',1,c.readyHopSeconds,'easeOutBack',0.08);});});endAt=gt+3.2;},
-  B(){dropBat(b=>{const c=CFG.hit.B,D=CFG.shared.dazeSeconds,p=S.pin;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
+  B(){dropBat(b=>{const c=CFG.hit.B,D=CFG.shared.dazeSeconds,p=S.pin;sfx('bonk');fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
       const t0=gt;upd.push(()=>{const t=gt-t0;if(t>c.wobbleSeconds){p.rot=0;return false;}p.rot=c.wobbleAngle*Math.sin(t*c.wobbleHz*6.283)*Math.exp(-c.wobbleDecay*t);});
       for(let i=0;i<c.coinCount;i++){const k={x:PIN.x,y:PIN.ringY,vx:(i?1:-1)*c.coinVx,vy:c.coinVy-(i*40),a:1,rot:0,t:0};S.coins.push(k);
         upd.push(dt=>{k.t+=dt;k.vy+=c.coinGravity*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.rot+=8*dt;if(k.y>GROUND-c.coinSize/2&&k.vy>0){k.y=GROUND-c.coinSize/2;k.vy=-k.vy*c.coinBounce;k.vx*=0.7;}if(k.t>c.coinFadeAt)k.a=Math.max(0,1-(k.t-c.coinFadeAt)/c.coinFadeSeconds);if(k.a<=0)return false;});}
@@ -546,15 +566,15 @@ const OPTS={
   pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
   fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
   big:[['starpower','Star power','A rainbow crystal floats down in a bubble, pops on the catch, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
-  pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Pop and praise','Soft glints twinkle and float up, with a growing count on a streak'],['W','Pop and praise, with words','Same, with growing words instead of numbers'],['coin','Coin catch with counter bump','Coin falls from the sky, pops, flies to the counter, counter bumps and ticks up'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
+  pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Twinkle pop','Soft glints twinkle and float up on each catch. No words or numbers'],['W','Twinkle pop, with words','The same twinkle, with a growing word on each catch in a streak'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
   hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
 };
 const STEPS={
   'pickup.B':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Soak','Item moves to the ring centre and shrinks','MoveEffect + ScaleEffect, easeIn','soakSeconds, soakEndScale'],['Ring flash','Ring glows gold, the same for every item, two ripples, then small sparkles and dots that burst out past the ripples','Code stroke fade + Lottie one-shot','ringFlashSeconds, rippleLottie, rippleSize'],['Player pulse','Scale up then settle','ScaleEffect, easeOut then elasticOut','playerPulseScale, playerPulseSeconds, playerSettleSeconds']],
-  'pickup.C':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Contact','Twinkle float: five soft glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','Lottie one-shot at contact point, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Item pop','Scale up','ScaleEffect, easeOut','itemPopScale, itemPopSeconds'],['Player squash','Squash then settle, anchored at the pin tip','SequenceEffect of ScaleEffect, easeOut then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],['Vanish','Item shrinks to nothing and fades at the contact point','ScaleEffect + OpacityEffect easeIn, then RemoveEffect','vanishSeconds'],['Count popup','Bouncy text rises and fades; grows and warms in colour on a streak','TextComponent: ScaleEffect easeOutBack, MoveEffect, OpacityEffect','popupSizes, popupColors, popupRise, popup*Seconds']],
+  'pickup.C':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Contact','Twinkle float: five soft glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','Lottie one-shot at contact point, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Item pop','Scale up','ScaleEffect, easeOut','itemPopScale, itemPopSeconds'],['Player squash','Squash then settle, anchored at the pin tip','SequenceEffect of ScaleEffect, easeOut then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],['Vanish','Item shrinks to nothing and fades at the contact point','ScaleEffect + OpacityEffect easeIn, then RemoveEffect','vanishSeconds']],
   'hit.A':[['Impact','60 ms hit-stop, impact star','Pause game time, Lottie one-shot','hitStopSeconds, bonkLottie, bonkSize'],['Screen shake','Short decaying shake','Camera MoveEffect noise','shake, shakeSeconds'],['Player squash','Squash then settle, anchored at the tip','SequenceEffect of ScaleEffect, elasticOut','playerSquashX/Y, playerSettleSeconds'],['Hazard','Bounces up and away with spin and wing flap','Velocity + gravity in update(), RemoveEffect off screen','hazardBounceVx/Vy, hazardGravity, hazardSpin'],['Dizzy stars','Three stars orbit an ellipse, passing behind the head; they pop one at a time','Code: priority swap by sin(angle), ScaleEffect + OpacityEffect on pop','starOrbitX/Y, starSpin, starPopTimes'],['Daze blink','Soft blink to 60%','OpacityEffect, sine','blinkLow, blinkPeriod, dazeSeconds'],['Ready','Small hop when the last star pops','ScaleEffect easeOutBack','readyHopScaleY, readyHopSeconds']],
   'hit.B':[['Impact','Impact star','Lottie one-shot','bonkLottie, bonkSize'],['Wobble','Player rocks about the pin tip, decaying','RotateEffect driven by a decaying sine','wobbleAngle, wobbleHz, wobbleDecay, wobbleSeconds'],['Coins','Two coins pop out, bounce once on the bridge, fade','Velocity + gravity in update(), OpacityEffect','coinCount, coinSize, coinVx/Vy, coinGravity, coinBounce, coinFadeAt'],['Hazard','Same bounce as A','See A','hazardBounce* keys'],['Stars and blink','Orbit, all pop together at the end; soft blink','See A','starOrbit*, blinkLow, blinkPeriod']],
-  'pickup.W':[['Each catch','Same as Pop and praise','See Pop and praise','pickup keys'],['Praise words','Words from a list, growing and warming in colour on a streak. Words are placeholders','TextComponent with the same effects as the count popup','praise']],
+  'pickup.W':[['Each catch','Same as Twinkle pop','See Twinkle pop','pickup keys'],['Praise words','A word pops above the player on each catch, growing and warming in colour on a streak. The words come from a list, so the same popup can show +1, +2, +3 by changing the strings. Words are placeholders','TextComponent: ScaleEffect in, hold, MoveEffect up + OpacityEffect out. Strings come from app_en.arb','praise, popupRise, popupInSeconds, popupHoldSeconds, popupOutSeconds, popupSizes, popupColors']],
   'pickup.coin':[['Contact','Gold pop at the contact point, player squash','Lottie one-shot + ScaleEffect','popLottie, popSize'],['Fly to counter','Coin arcs up to the coin counter with a short ghost trail','MoveAlongPathEffect + ScaleEffect, easeIn','flySeconds, flyArcHeight'],['Counter bump','Coin icon and number scale up and settle, number ticks up by one','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
   'pickup.coin2':[['Contact','Twinkle float at the contact point, player squash','Lottie one-shot + ScaleEffect','popLottie, popSize'],['Float up','Coin rises straight up, spinning, and fades out as it goes. No sideways movement','MoveEffect easeOut + OpacityEffect easeIn, then RemoveEffect','riseHeight, riseSeconds, fadeDelay, fadeSeconds, spinHz'],['Counter bump','Coin icon and number scale up and settle as the coin finishes fading; number ticks up by one','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
   'pickup.coinline':[['Pattern','Four coins spawn in a diagonal line, evenly spaced, falling straight','Spawner pattern, no new animation','count, spacingX, staggerY'],['Each catch','Twinkle float, player squash, then the coin rises straight up, spinning, and fades out','Lottie one-shot + MoveEffect easeOut + OpacityEffect easeIn','riseHeight, riseSeconds, fadeDelay, fadeSeconds, spinHz'],['Counter','Bumps and ticks up by one as each coin finishes fading','ScaleEffect easeOut then elasticOut on the HUD widget','counterBumpScale, counterSettleSeconds']],
@@ -563,7 +583,7 @@ const STEPS={
   'hit.dizzy':[['Hit','Everything in Bonk and bounce','See Bonk and bounce','hit.A keys'],['Dizzy eyes','Swirl eyes spin for the whole daze, then pop back','Avatar eye variant (Rive input or sprite swap). The lab draws it as an overlay','dazeSeconds']],
   'fall.spawn':[['Spawn','Light rays and glow behind the item, item pops in','Lottie one-shot + ScaleEffect easeOutBack','raysLottie, raysSize, popInSeconds, holdSeconds'],['Shadow','Ellipse on the bridge under the item; wider and darker as it nears','Small component updated from the item height','shadowMin/MaxWidth, shadowMin/MaxAlpha'],['Catch','Soak in','See Soak in','pickup.B keys']],
   'fall.bubble':[['Bubble','Translucent bubble around the item, gentle wobble, slower fall','Circle component parented to the item, scale wobble in update()','bubbleRadius, bubbleBob, fallSpeed'],['Pop','Bubble bursts into droplets, then the normal pop catch','Lottie one-shot, then pickup','popLottie, popSize']],
-  'fall.line':[['Pattern','Items spawn in a diagonal line, evenly spaced','Spawner pattern, no new animation','count, spacingX, staggerY'],['Streak','Each catch pops with a growing count','See Pop and praise','praise']],
+  'fall.line':[['Pattern','Items spawn in a diagonal line, evenly spaced','Spawner pattern, no new animation','count, spacingX, staggerY'],['Each catch','Each catch pops with the twinkle','See Twinkle pop','pickup keys']],
   'fall.tell':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Red glow behind the hazard pulses in brightness. The hazard itself does not scale','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha, glowCore'],['Ping ring','A red ring expands from the hazard and fades on each beat','Circle stroke: ScaleEffect + OpacityEffect, repeating','ringStartRadius, ringEndRadius, ringWidth, ringAlpha'],['Idle','Hazard keeps its gentle idle motion','See Bat idle','fall.wings keys']],
   'fall.shape':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Shape glow','A red glow follows the outline of the hazard and flashes brighter and dimmer. No circle, no ring. The hazard never scales','Tinted copy of the hazard sprite behind it with a blur (MaskFilter.blur on the paint), or a pre-blurred glow sprite. OpacityEffect sine, infinite','glowColor, glowBlur, glowPasses, flashHz, minAlpha, maxAlpha']],
   'fall.double':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Softer red glow than v1, pulsing','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha'],['Rings','Two rings expand and fade, half a cycle apart, so one is always on screen','Two circle strokes: ScaleEffect easeOut + OpacityEffect, repeating, offset start','ringCount, ringSeconds, ringStartRadius, ringEndRadius, ringWidth, ringAlpha']],
@@ -584,7 +604,7 @@ const STEPS={
 };
 ['pickup.coin','pickup.coin2','pickup.coinline','hit.B'].forEach(k=>STEPS[k].push(['Coin spin','The coin has a visible edge. As it turns the face narrows and the edge widens, so it reads as a solid coin and never goes paper thin','Two layers: face sprite with scale x = cos of the turn, edge shape with width = thickness times sin of the turn, one flat colour with a soft highlight band and no gradient. Or an 8 frame sprite sheet','thickness, edgeColor, edgeLight']));
 function devNotes(kind,opt){
-  const key=kind+'.'+opt,rows=STEPS[key]||[];const P=CFG.pickup,HH=CFG.hit;let cfg=kind==='fall'&&opt==='tellB'?CFG.fall.tell:kind==='pop'?Object.assign({},P.A,P.C,CFG.pop[opt]):kind==='pickup'&&opt==='C'?Object.assign({},P.A,P.C):kind==='pickup'&&opt==='W'?Object.assign({},P.A,P.C,P.W):kind==='pickup'&&opt==='coinline'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},CFG.fall.line,P.coin2):kind==='pickup'&&opt==='coin2'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin2):kind==='pickup'&&opt==='coin'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin):kind==='pickup'&&opt==='face'?Object.assign({},P.B,P.face):kind==='hit'&&(opt==='surprised'||opt==='dizzy')?Object.assign({},HH.A,HH[opt]):CFG[kind][opt];
+  const key=kind+'.'+opt,rows=STEPS[key]||[];const P=CFG.pickup,HH=CFG.hit;let cfg=kind==='fall'&&opt==='tellB'?CFG.fall.tell:kind==='pop'?Object.assign({},P.A,P.C,CFG.pop[opt]):kind==='pickup'&&opt==='C'?Object.assign({},P.A,{streakGap:P.C.streakGap}):kind==='pickup'&&opt==='W'?Object.assign({},P.A,P.C,P.W):kind==='pickup'&&opt==='coinline'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},CFG.fall.line,P.coin2):kind==='pickup'&&opt==='coin2'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin2):kind==='pickup'&&opt==='coin'?Object.assign({popLottie:P.A.popLottie,popSize:P.A.popSize},P.coin):kind==='pickup'&&opt==='face'?Object.assign({},P.B,P.face):kind==='hit'&&(opt==='surprised'||opt==='dizzy')?Object.assign({},HH.A,HH[opt]):CFG[kind][opt];
   if(opt.indexOf('coin')===0||(kind==='hit'&&opt==='B'))cfg=Object.assign({},cfg,CFG.coin3d);
   const lot=Object.entries(cfg||{}).filter(([k,v])=>typeof v==='string'&&v.endsWith('.json')).map(([k,v])=>v);
   const sn=s=>s.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
@@ -593,6 +613,9 @@ function devNotes(kind,opt){
   if(kind==='fall'&&(opt==='tell'||opt==='tellB')){const m=CFG.fall.tell.minContrast,f=v=>v.toFixed(1)+' : 1 '+(v>=m?'pass':'fail');
     h+='<table><tr><th>Background</th><th>Play area</th><th>Glow</th><th>Result</th></tr>'+TPL.map(t=>{const k=warnCheck(t);return '<tr><td><b>'+t.t+'</b></td><td>'+t.sky.map(s=>'<span title="'+s+'" style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:3px;background:'+s+'"></span>').join('')+'</td><td>'+f(k.glow)+'</td><td>'+(k.glow>=m?'Clear':'Hard to see: red is close to this background')+'</td></tr>';}).join('')+'</table>'+
       '<div class="note">Contrast check: WCAG 1.4.11 asks for at least 3 : 1 between a graphic and what is next to it. Each row tests the warning red against the average, darkest and lightest tones of the play area.</div>';}
+  const sl=SOUND_OF[kind+'.'+opt];
+  if(sl){h+='<table><tr><th>Sound</th><th>Plays when</th><th>File picked in the Sound Lab</th></tr>'+sl.map(id=>{const s=SND.slots.find(x=>x.id===id),op=s.opts.find(x=>x.id===LAB.pick[id]);return '<tr><td><b>'+tx(s.t)+'</b></td><td>'+tx(s.d)+'</td><td>'+(op?op.file+'<br>'+op.source:'Off')+'</td></tr>';}).join('')+'</table>'+
+    '<div class="note">Play sounds through the <code>audioService</code> facade on the game, never from a component with <code>ref</code>. Audio paths include the <code>assets/</code> prefix. Files are delivered at -16.5 LUFS, true peak -1.8 dB, MP3 44.1 kHz mono 128 kbps. A streak plays the same file one step higher each catch.</div>';}
   h+='<pre>"animation": '+JSON.stringify(snake(Object.assign({},opt==='today'?{}:CFG.shared,cfg||{})),null,2)+'</pre>';
   h+='<div class="note">'+(lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only. Spawn it at the event point, play once, remove at the end. The pickup Lotties use a magenta placeholder that is swapped for the item colour.<br>':'')+
     'Sizes and positions are design units: Figma px on the 1194 x 834 game frame. Turn them into screen ratios the way <code>docs/flame-sizing-strategy.md</code> does for this game (x over 1194, y over 834). Never ship pixel values.<br>Keys are shown in snake_case for the Freezed config model (<code>lib/models/</code>, one model per file). Curves use Flutter names. Timed steps are Flame effects or timer components, never <code>Future.delayed</code>.<br>Components are <code>*_component.dart</code> files in <code>lib/games/catch_falling_object/</code>. They read through facade methods on the game and never touch <code>ref</code> or providers.<br>Lottie files and art load through <code>Flame.bundle</code> with no <code>assets/</code> prefix. Never use <code>rootBundle</code> or a plain asset loader: streamed assets are not in the app bundle and would show blank on a device.<br>Words the player sees (<code>banner_text</code>, <code>praise</code>) go in <code>lib/l10n/app_en.arb</code>. Hex colours become named <code>VividColors</code> tokens.</div>';
@@ -604,16 +627,32 @@ function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full'
 const GROUPS=[
   {id:'fall',t:'While falling',d:'What items and hazards do before they reach the player.',items:[['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell'],['fall','shape'],['fall','double'],['fall','siren']]},
   {id:'pickup',t:'Sun drop pickup',d:'What happens when the player catches an item.',items:[['pickup','today'],['pickup','B'],['pickup','C'],['pickup','W']]},
-  {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin'],['pickup','coin2'],['pickup','coinline']]},
+  {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin2'],['pickup','coinline']]},
   {id:'hit',t:'Bat hit',d:'What happens when a hazard hits the player.',items:[['hit','today'],['hit','A'],['hit','B'],['hit','surprised']]},
   {id:'big',t:'Power and finish',d:'The big moments.',items:[['big','starpower'],['big','finish']]}];
-let curGroup='fall';function showGroup(id){curGroup=id;const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
+let curGroup='fall';function showGroup(id){curGroup=id;if(id==='sound'){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));return renderLab();}const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
   document.getElementById('pTitle').textContent=tx(G.t);document.getElementById('pBlurb').textContent=tx(G.d);const box=document.getElementById('pBody');box.innerHTML='';
   G.items.forEach(([kind,opt])=>{const o=OPTS[kind].find(x=>x[0]===opt);if(!o||(opt==='surprised'&&T.id!=='w1r3'))return;const b=document.createElement('button');b.className='opt'+(opt==='today'?' today':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
     b.innerHTML='<span><div class="t">'+tx(o[1])+'</div><div class="d">'+tx(o[2])+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
-function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;b.onclick=()=>showGroup(G.id);el.appendChild(b);});}
+function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
 
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
+function renderLab(){document.getElementById('pTitle').textContent='Sound Lab';
+  document.getElementById('pBlurb').textContent='The only place sounds are chosen. Tap a sound to hear it and use it. Picks are kept in this browser.';
+  const box=document.getElementById('pBody');box.innerHTML='';
+  const bar=document.createElement('div');bar.className='labbar';
+  bar.innerHTML='<label class="chk"><input type="checkbox" id="sOn"'+(LAB.on?' checked':'')+'> Sound on</label><label class="chk">Volume <input type="range" id="sVol" min="0" max="1" step="0.05" value="'+LAB.vol+'"></label><label class="chk">Rising notes on a streak <select id="sRise"><option value="0">Off</option><option value="1">1 semitone</option><option value="2">2 semitones</option></select></label><button class="mini" id="sReset">Reset picks</button><button class="mini" id="sCopy">Copy picks</button>';
+  box.appendChild(bar);
+  bar.querySelector('#sOn').onchange=e=>{LAB.on=e.target.checked;if(!LAB.on)stopSounds();saveLab();};
+  bar.querySelector('#sVol').oninput=e=>{LAB.vol=+e.target.value;saveLab();};
+  const rs=bar.querySelector('#sRise');rs.value=String(LAB.rise);rs.onchange=e=>{LAB.rise=+e.target.value;saveLab();};
+  bar.querySelector('#sReset').onclick=()=>{SND.slots.forEach(s=>LAB.pick[s.id]=s.default);saveLab();renderLab();};
+  bar.querySelector('#sCopy').onclick=e=>{const o={};SND.slots.forEach(s=>{const op=s.opts.find(x=>x.id===LAB.pick[s.id]);o[s.id]=op?op.file:null;});const txt=JSON.stringify(o,null,2);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{e.target.textContent='Copied';},()=>{e.target.textContent='Could not copy';});};
+  SND.slots.forEach(s=>{const h=document.createElement('div');h.className='slot';h.innerHTML='<div class="t">'+tx(s.t)+'</div><div class="d">'+tx(s.d)+'</div>';box.appendChild(h);
+    s.opts.concat([{id:'off',label:'Off',source:'No sound for this moment'}]).forEach(op=>{const b=document.createElement('button');b.className='opt'+(LAB.pick[s.id]===op.id?' on':'');
+      b.innerHTML='<span><div class="t">'+op.label+'</div><div class="d">'+op.source+(op.file?' &middot; '+op.file+(op.lufs!==undefined?' &middot; '+op.lufs+' LUFS':''):'')+'</div></span>'+(op.id==='off'?'<span class="play" style="background:#8b87a8">Use</span>':'<span class="play">&#9654; Play</span>');
+      b.onclick=()=>{LAB.pick[s.id]=op.id;saveLab();stopSounds();if(op.id!=='off')playOpt(s.id,op.id,1);box.querySelectorAll('.opt[data-s="'+s.id+'"]').forEach(x=>x.classList.toggle('on',x===b));if(cur)devNotes(cur.kind,cur.opt);};
+      b.dataset.s=s.id;box.appendChild(b);});});}
 const pick=document.getElementById('itemPick');
 function buildPick(){pick.innerHTML='';ITEMS.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML='<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+t.c+'"></span>';b.className=i===itemIx?'on':'';b.title='Item colour';b.onclick=()=>{itemIx=i;pick.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===i));};pick.appendChild(b);});}
 /* Design tabs: the same animations on each world's art */
@@ -631,7 +670,7 @@ function frame(ts){if(lastT===null)lastT=ts;let dt=Math.min(0.05,(ts-lastT)/1000
     if(cur&&gt>=endAt){endAt=Infinity;if(document.getElementById('loop').checked){const c=cur;setTimeout(()=>{if(cur===c)fire(c.kind,c.opt);},500);}}}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-window.__lab={tick(sec){for(let i=0;i<Math.round(sec*120);i++)step(1/120);draw();},fire,setTpl,TPL,warnCheck,warnStyle,get S(){return S;},get gt(){return gt;}};
+window.__lab={SND,LAB,BUF,loadSound,sfx,tick(sec){for(let i=0;i<Math.round(sec*120);i++)step(1/120);draw();},fire,setTpl,TPL,warnCheck,warnStyle,get S(){return S;},get gt(){return gt;}};
 </script>
 </body>
 </html>

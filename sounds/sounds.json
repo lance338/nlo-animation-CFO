@@ -1,0 +1,504 @@
+[
+ {
+  "id": "catch",
+  "t": "Item catch",
+  "d": "Plays when the player catches an item. Soak in, pop and praise, catch line and bubble all use it.",
+  "opts": [
+   {
+    "file": "cfo-catch-fourth.mp3",
+    "label": "Mario style fourth",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright notes a fourth apart, the second over the first ring, like the Mario coin.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.7,
+    "id": "cfo-catch-fourth"
+   },
+   {
+    "file": "cfo-catch-marimba-1.mp3",
+    "label": "Warm marimba fourth A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.9,
+    "id": "cfo-catch-marimba-1"
+   },
+   {
+    "file": "cfo-catch-marimba-2.mp3",
+    "label": "Warm marimba fourth B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.4,
+    "id": "cfo-catch-marimba-2"
+   },
+   {
+    "file": "cfo-catch-marimba-3.mp3",
+    "label": "Warm marimba fourth C",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.9,
+    "id": "cfo-catch-marimba-3"
+   },
+   {
+    "file": "cfo-catch-marimba-4.mp3",
+    "label": "Warm marimba fourth D",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.5,
+    "id": "cfo-catch-marimba-4"
+   },
+   {
+    "file": "cfo-catch-magic-1.mp3",
+    "label": "Magic sparkle A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.4,
+    "id": "cfo-catch-magic-1"
+   },
+   {
+    "file": "cfo-catch-magic-2.mp3",
+    "label": "Magic sparkle B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "gain": 1,
+    "lufs": -16.9,
+    "peak": -1.8,
+    "id": "cfo-catch-magic-2"
+   },
+   {
+    "file": "cfo-catch-magic-3.mp3",
+    "label": "Magic sparkle C",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "gain": 1,
+    "lufs": -17.3,
+    "peak": -1.8,
+    "id": "cfo-catch-magic-3"
+   },
+   {
+    "file": "cfo-catch-magic-4.mp3",
+    "label": "Magic sparkle D",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.8,
+    "id": "cfo-catch-magic-4"
+   },
+   {
+    "file": "cfo-catch-bounce-1.mp3",
+    "label": "Bouncy glide A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A springy rising bloop that lands on a happy chime.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -4.7,
+    "id": "cfo-catch-bounce-1"
+   },
+   {
+    "file": "cfo-catch-bounce-2.mp3",
+    "label": "Bouncy glide B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A springy rising bloop that lands on a happy chime.",
+    "gain": 1,
+    "lufs": -17.2,
+    "peak": -2.5,
+    "id": "cfo-catch-bounce-2"
+   },
+   {
+    "file": "cfo-catch-bounce-3.mp3",
+    "label": "Bouncy glide C",
+    "source": "New take (ElevenLabs)",
+    "desc": "A springy rising bloop that lands on a happy chime.",
+    "gain": 1,
+    "lufs": -17.0,
+    "peak": -2.4,
+    "id": "cfo-catch-bounce-3"
+   },
+   {
+    "file": "cfo-catch-bounce-4.mp3",
+    "label": "Bouncy glide D",
+    "source": "New take (ElevenLabs)",
+    "desc": "A springy rising bloop that lands on a happy chime.",
+    "gain": 1,
+    "lufs": -17.2,
+    "peak": -2.5,
+    "id": "cfo-catch-bounce-4"
+   },
+   {
+    "file": "cfo-catch-chip-1.mp3",
+    "label": "8-bit fourth A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two crisp retro game notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -4.9,
+    "id": "cfo-catch-chip-1"
+   },
+   {
+    "file": "cfo-catch-chip-2.mp3",
+    "label": "8-bit fourth B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two crisp retro game notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.6,
+    "id": "cfo-catch-chip-2"
+   },
+   {
+    "file": "cfo-catch-chip-3.mp3",
+    "label": "8-bit fourth C",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two crisp retro game notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.3,
+    "id": "cfo-catch-chip-3"
+   },
+   {
+    "file": "cfo-catch-chip-4.mp3",
+    "label": "8-bit fourth D",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two crisp retro game notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -4.3,
+    "id": "cfo-catch-chip-4"
+   }
+  ],
+  "default": "cfo-catch-fourth"
+ },
+ {
+  "id": "coin",
+  "t": "Coin catch",
+  "d": "Plays when the player catches a coin.",
+  "opts": [
+   {
+    "file": "coin-F-marimba-3-note-a.mp3",
+    "label": "Marimba 3 note A",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.3,
+    "id": "coin-F-marimba-3-note-a"
+   },
+   {
+    "file": "coin-F-marimba-3-note-b.mp3",
+    "label": "Marimba 3 note B",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.9,
+    "id": "coin-F-marimba-3-note-b"
+   },
+   {
+    "file": "coin-M-major-arpeggio-a.mp3",
+    "label": "Major arpeggio A",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.9,
+    "peak": -2.0,
+    "id": "coin-M-major-arpeggio-a"
+   },
+   {
+    "file": "coin-M-major-arpeggio-b.mp3",
+    "label": "Major arpeggio B",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.6,
+    "id": "coin-M-major-arpeggio-b"
+   },
+   {
+    "file": "coin-L-fast-fourth-a.mp3",
+    "label": "Fast fourth",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.9,
+    "id": "coin-L-fast-fourth-a"
+   },
+   {
+    "file": "coin-C-two-note-rise-a.mp3",
+    "label": "Two note rise",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.6,
+    "id": "coin-C-two-note-rise-a"
+   },
+   {
+    "file": "coin-I-marimba-sparkle-b.mp3",
+    "label": "Marimba sparkle",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.7,
+    "id": "coin-I-marimba-sparkle-b"
+   }
+  ],
+  "default": "coin-F-marimba-3-note-a"
+ },
+ {
+  "id": "bonk",
+  "t": "Hazard hit",
+  "d": "Plays when a hazard hits the player.",
+  "opts": [
+   {
+    "file": "cfo-bonk-A.mp3",
+    "label": "cfo-bonk-A",
+    "source": "Sound Library, Runner",
+    "desc": "",
+    "gain": 1,
+    "lufs": -17.6,
+    "peak": -2.4,
+    "id": "cfo-bonk-A"
+   },
+   {
+    "file": "cfo-bonk-B.mp3",
+    "label": "cfo-bonk-B",
+    "source": "Sound Library, Runner",
+    "desc": "",
+    "gain": 1,
+    "lufs": -19.9,
+    "peak": -2.3,
+    "id": "cfo-bonk-B"
+   }
+  ],
+  "default": "cfo-bonk-A"
+ },
+ {
+  "id": "bubble",
+  "t": "Bubble pop",
+  "d": "Plays when the bubble around a special item pops.",
+  "opts": [
+   {
+    "file": "ui-tap-B-bubble-pop-b.mp3",
+    "label": "Bubble pop",
+    "source": "Sound Library, Platformer",
+    "desc": "",
+    "gain": 1,
+    "lufs": -17.9,
+    "peak": -2.3,
+    "id": "ui-tap-B-bubble-pop-b"
+   },
+   {
+    "file": "npc-pop-A-bubble-boing-a.mp3",
+    "label": "Bubble boing",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.8,
+    "peak": -2.5,
+    "id": "npc-pop-A-bubble-boing-a"
+   },
+   {
+    "file": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp.mp3",
+    "label": "Clean up poof",
+    "source": "Drag and drop Sound Lab pick (chosen take)",
+    "desc": "",
+    "gain": 1,
+    "lufs": -20.9,
+    "peak": -2.4,
+    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
+   }
+  ],
+  "default": "ui-tap-B-bubble-pop-b"
+ },
+ {
+  "id": "powerup",
+  "t": "Star power on",
+  "d": "Plays when the crystal is caught and star power starts.",
+  "opts": [
+   {
+    "file": "cfo-powerup-A.mp3",
+    "label": "Option A",
+    "source": "Sound Library, CFO",
+    "desc": "Power-up activated: a bright rising sparkle swirl on harp and marimba ending in a warm magical chime. Exciting but soft.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.4,
+    "id": "cfo-powerup-A"
+   },
+   {
+    "file": "cfo-powerup-B.mp3",
+    "label": "Option B",
+    "source": "Sound Library, CFO",
+    "desc": "Power-up: a bubbly upward whoosh with a quick ascending kalimba arpeggio and a soft glowing shimmer. Energetic and satisfying.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.4,
+    "id": "cfo-powerup-B"
+   },
+   {
+    "file": "dndlab-dnd-powerup-b.mp3",
+    "label": "Machine powers on",
+    "source": "Drag and drop Sound Lab pick (built-in B)",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.4,
+    "id": "dndlab-dnd-powerup-b"
+   },
+   {
+    "file": "dndlab-sfx-ignite-AYvYlBhGqnfaITM4ZDMi.mp3",
+    "label": "Lantern lights",
+    "source": "Drag and drop Sound Lab pick (chosen take)",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.6,
+    "id": "dndlab-sfx-ignite-AYvYlBhGqnfaITM4ZDMi"
+   }
+  ],
+  "default": "cfo-powerup-A"
+ },
+ {
+  "id": "timer",
+  "t": "Star power ending",
+  "d": "Plays in the last moments of star power.",
+  "opts": [
+   {
+    "file": "cfo-timer-A.mp3",
+    "label": "Option A",
+    "source": "Sound Library, CFO",
+    "desc": "Power-up running out: soft wooden clock ticks speeding up, ending with a gentle descending pop. Calm, not stressful.",
+    "gain": 1,
+    "lufs": -17.1,
+    "peak": -2.2,
+    "id": "cfo-timer-A"
+   },
+   {
+    "file": "cfo-timer-B.mp3",
+    "label": "Option B",
+    "source": "Sound Library, CFO",
+    "desc": "Timer ending: light woodblock tick-tocks getting quicker, then a small soft whoosh down. Friendly countdown.",
+    "gain": 1,
+    "lufs": -20.6,
+    "peak": -1.8,
+    "id": "cfo-timer-B"
+   }
+  ],
+  "default": "cfo-timer-A"
+ },
+ {
+  "id": "hazpop",
+  "t": "Hazard pops",
+  "d": "Plays when a hazard touches the player during star power and pops.",
+  "opts": [
+   {
+    "file": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp.mp3",
+    "label": "Clean up poof",
+    "source": "Drag and drop Sound Lab pick (chosen take)",
+    "desc": "",
+    "gain": 1,
+    "lufs": -20.9,
+    "peak": -2.4,
+    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
+   },
+   {
+    "file": "chest-burst-A-wooden-pop-a.mp3",
+    "label": "Wooden pop",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -18.3,
+    "peak": -2.2,
+    "id": "chest-burst-A-wooden-pop-a"
+   },
+   {
+    "file": "npc-pop-C-rubber-squeak-a.mp3",
+    "label": "Rubber squeak",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -18.4,
+    "peak": -2.1,
+    "id": "npc-pop-C-rubber-squeak-a"
+   }
+  ],
+  "default": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
+ },
+ {
+  "id": "finish",
+  "t": "Round complete",
+  "d": "Plays on the round complete celebration.",
+  "opts": [
+   {
+    "file": "victory-B-4s-bouncy-fanfare-a.mp3",
+    "label": "Bouncy fanfare",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.2,
+    "id": "victory-B-4s-bouncy-fanfare-a"
+   },
+   {
+    "file": "victory-F-4s-bouncy-fanfare-2-a.mp3",
+    "label": "Bouncy fanfare 2",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.8,
+    "id": "victory-F-4s-bouncy-fanfare-2-a"
+   },
+   {
+    "file": "victory-REF-celebration-original.mp3",
+    "label": "Celebration (reference)",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.3,
+    "id": "victory-REF-celebration-original"
+   }
+  ],
+  "default": "victory-B-4s-bouncy-fanfare-a"
+ },
+ {
+  "id": "cheer",
+  "t": "Nova cheer",
+  "d": "Plays just after the round complete jingle starts.",
+  "opts": [
+   {
+    "file": "cfo-nova-cheer-A.mp3",
+    "label": "Option A",
+    "source": "Sound Library, CFO",
+    "desc": "A cute little robot buddy cheering: a happy rising woo-hoo made of soft warm beeps and a bubbly trill, friendly like Astro Bot.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -6.7,
+    "id": "cfo-nova-cheer-A"
+   },
+   {
+    "file": "cfo-nova-cheer-B.mp3",
+    "label": "Option B",
+    "source": "Sound Library, CFO",
+    "desc": "A small friendly creature cheering: a joyful little squeal of delight with one soft clap.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -9.7,
+    "id": "cfo-nova-cheer-B"
+   }
+  ],
+  "default": "off"
+ }
+]
