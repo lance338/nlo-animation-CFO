@@ -65,6 +65,8 @@
         <span class="seg" id="zoom"><button data-v="auto" class="on">Game view</button><button data-v="full">Full screen</button></span>
         <span class="seg" id="speed"><button data-s="1" class="on">1x</button><button data-s="0.5">0.5x</button><button data-s="0.25">0.25x</button></span>
         <span class="seg" id="itemPick"></span>
+        <span class="seg" id="motion" title="Motion pass: Before is the lab as it was, After has the fixes"><button data-m="0">Motion before</button><button data-m="1">After</button></span>
+        <label class="chk"><input type="checkbox" id="reduced"> Reduced motion</label>
       </span>
     </div>
   </div>
@@ -130,6 +132,7 @@ const CFG={
                flashLottie:'lottie/cfo/cfo_pickup_pop.json', flashSize:340, hazardPopLottie:'lottie/cfo/cfo_pickup_pop.json', hazardPopSize:230},
     finish:{anticipationSeconds:0.16, crouchX:1.08, crouchY:0.9, zoomPullBack:0.985,
             hitStopSeconds:0.08, raysLottie:'lottie/cfo/cfo_finish_rays.json', raysSize:1000, zoom:1.12, zoomInSeconds:0.35, holdSeconds:0.9, zoomOutSeconds:0.55, shake:3, shakeSeconds:0.22,
+            cameraDelay:0.12, cameraZoom:1.08, cameraInSeconds:0.6, cameraOutSeconds:0.6,
             launchX:0.9, launchY:1.14, hopHeight:26, hopSeconds:0.34,
             confettiCount:70, confettiDelay:0.14, confetti2Delay:0.48, confettiGravity:520,
             bannerText:'Round complete!', bannerDelay:0.32, bannerFromScale:0.86, bannerRise:16, bannerInSeconds:0.42, bannerHoldSeconds:1.2, bannerOutSeconds:0.3}
@@ -166,6 +169,13 @@ const CURVES={linear:x=>x,easeOut:cubic(0,0,.58,1),easeIn:cubic(.42,0,1,1),easeI
 let speed=1,gt=0,freeze=0,tweens=[],timers=[],upd=[],S=null,last=null,cur=null,endAt=Infinity;
 function tw(o,k,to,d,c,delay){tweens.push({o,k,to,d:Math.max(d,1e-4),c:CURVES[c||'easeOut'],t0:gt+(delay||0),a:null});}
 function at(delay,fn){timers.push({t:gt+delay,fn});}
+const MOKEY='nlo-cfo-motion-v1',MO={after:true,reduced:false};try{Object.assign(MO,JSON.parse(localStorage.getItem(MOKEY)||'{}'));}catch(e){}
+function saveMo(){try{localStorage.setItem(MOKEY,JSON.stringify(MO));}catch(e){}}
+// Motion pass switch. E(after, before): "Before" keeps every animation exactly as it was on Dec 6.
+function E(a,b){return MO.after?a:b;}
+function later(d,fn){if(MO.after)at(d,fn);else fn();}
+function powerFade(t,left,c){if(!MO.after)return left<c.warnSeconds?(Math.sin(gt*34)>0?1:0.25):1;
+  const inA=CURVES.strongOut(Math.min(1,t/0.2)),outA=left<0?Math.max(0,1+left/0.25):1,warn=left<c.warnSeconds&&left>0?0.675+0.325*Math.cos(6.283*2.5*(c.warnSeconds-left)):1;return inA*outA*warn;}
 function stopTweens(o,keys){tweens=tweens.filter(w=>!(w.o===o&&keys.includes(w.k)));}
 function step(dt){
   if(freeze>0){freeze-=dt;return;}
@@ -235,7 +245,7 @@ function mkItem(x,y,life){return{x,y,sx:1,sy:1,rot:life?0:0.35,alpha:1,flip:1,vy
 
 function arrive(item,cfg,big){
   const slot=0;S.pips=Math.min(5,S.pips+1);const i=S.pips-1;S.pipS[i]=cfg.pipPopScale||1.8;tw(S.pipS,i,1,0.3,'easeOutBack');
-  S.slot.s=1;tw(S.slot,'s',cfg.slotBumpScale||1.3,0.08,'easeOut');tw(S.slot,'s',1,0.3,'elasticOut',0.08);
+  S.slot.s=1;tw(S.slot,'s',cfg.slotBumpScale||1.3,0.08,E('strongOut','easeOut'));tw(S.slot,'s',1,0.3,'elasticOut',0.08);
   fx(cfg.slotLottie||CFG.pickup.A.slotLottie,SLOTX[slot],SLOTY,big||cfg.slotLottieSize||110,ITEMS[itemIx]);
 }
 function flyToSlot(it,from,seconds,arcH,endScale,spin,curve,cfg,big){
@@ -244,9 +254,9 @@ function flyToSlot(it,from,seconds,arcH,endScale,spin,curve,cfg,big){
   upd.push(()=>{if(it.state!=='fly')return false;const u=it.u,v=1-u;it.x=v*v*p0.x+2*v*u*p1.x+u*u*p2.x;it.y=v*v*p0.y+2*v*u*p1.y+u*u*p2.y;it.trail.push({x:it.x,y:it.y,s:it.sx,r:it.rot});if(it.trail.length>(CFG.pickup.A.trailGhosts))it.trail.shift();});
   at(seconds,()=>{it.state='gone';arrive(it,cfg,big);});
 }
-function popup(text,size,color){const p={text,size,color,x:px(),y:PIN.top-18,s:0,a:1};S.popups.push(p);const c=CFG.pickup.C;
-  tw(p,'s',1,c.popupInSeconds,'easeOutBack');tw(p,'y',p.y-c.popupRise,c.popupInSeconds+c.popupHoldSeconds+c.popupOutSeconds,'easeOut');tw(p,'a',0,c.popupOutSeconds,'easeIn',c.popupInSeconds+c.popupHoldSeconds);return p;}
-function squashPin(x,y,inS,outS){const p=S.pin;tw(p,'sx',x,inS,'easeOut');tw(p,'sy',y,inS,'easeOut');tw(p,'sx',1,outS,'elasticOut',inS);tw(p,'sy',1,outS,'elasticOut',inS);}
+function popup(text,size,color){const p={text,size,color,x:px(),y:PIN.top-18,s:E(0.6,0),a:E(0,1)};S.popups.push(p);const c=CFG.pickup.C;if(MO.after)tw(p,'a',1,0.1,'strongOut');
+  tw(p,'s',1,c.popupInSeconds,'easeOutBack');tw(p,'y',p.y-c.popupRise,c.popupInSeconds+c.popupHoldSeconds+c.popupOutSeconds,'easeOut');tw(p,'a',0,c.popupOutSeconds,E('strongOut','easeIn'),c.popupInSeconds+c.popupHoldSeconds);return p;}
+function squashPin(x,y,inS,outS){const p=S.pin,cv=E('strongOut','easeOut');tw(p,'sx',x,inS,cv);tw(p,'sy',y,inS,cv);tw(p,'sx',1,outS,'elasticOut',inS);tw(p,'sy',1,outS,'elasticOut',inS);}
 
 const CONTACT_Y=PIN.top-22, START_Y=CONTACT_Y-150, SKY_Y=215;
 function px(){return PIN.x+S.pin.dx;}
@@ -255,7 +265,7 @@ function dropItem(delay,life,onCatch,o){o=o||{};at(delay,()=>{const it=mkItem(o.
   const go=()=>upd.push(dt=>{if(it.state!=='fall')return false;it.t+=dt;it.y+=it.vy*dt;
     if(life&&!it.coin){const sh=CFG.shared;it.x=it.bx+Math.sin(it.t*sh.idleSwayHz*6.283)*sh.idleSway*Math.max(0,Math.min(1,(CONTACT_Y-it.y)/70));}
     if(it.y>=CONTACT_Y){it.y=CONTACT_Y;if(o.x===undefined)it.x=px();it.state='caught';onCatch(it);return false;}});
-  if(o.spawnFlash){const c=CFG.fall.spawn;it.sx=it.sy=0;it.state='spawn';fx(c.raysLottie,it.x,it.y,c.raysSize,ITEMS[itemIx]);tw(it,'sx',1,c.popInSeconds,'easeOutBack');tw(it,'sy',1,c.popInSeconds,'easeOutBack');
+  if(o.spawnFlash){const c=CFG.fall.spawn;it.sx=it.sy=E(0.5,0);if(MO.after){it.alpha=0;tw(it,'alpha',1,0.12,'strongOut');}it.state='spawn';fx(c.raysLottie,it.x,it.y,c.raysSize,ITEMS[itemIx]);tw(it,'sx',1,c.popInSeconds,'easeOutBack');tw(it,'sy',1,c.popInSeconds,'easeOutBack');
     at(c.popInSeconds+c.holdSeconds,()=>{it.state='fall';go();});}
   else go();});}
 function pickupA(it,n,text){sfx(it.coin?'coin':'catch',{step:(n||1)-1});const c=CFG.pickup.A,k=CFG.pickup.C,v=(S.pop&&!it.coin)?S.pop:null;fx(v?v.popLottie:c.popLottie,it.x,it.y,v?v.popSize:c.popSize,it.coin?GOLD:ITEMS[itemIx]);
@@ -263,11 +273,11 @@ function pickupA(it,n,text){sfx(it.coin?'coin':'catch',{step:(n||1)-1});const c=
   squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
   tw(it,'sx',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'sy',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(it,'alpha',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);
   at(c.itemPopSeconds+c.vanishSeconds,()=>{it.state='gone';});
-  if(text){const i=Math.min(2,n-1);const q=popup(text,k.popupSizes[i],k.popupColors[i]);if(v&&v.numberBumpAt){tw(q,'s',v.numberBumpScale,0.08,'easeOut',v.numberBumpAt);tw(q,'s',1,0.25,'elasticOut',v.numberBumpAt+0.08);}}}
+  if(text)later(0.06,()=>{const i=Math.min(2,n-1);const q=popup(text,k.popupSizes[i],k.popupColors[i]);if(v&&v.numberBumpAt){tw(q,'s',v.numberBumpScale,0.08,E('strongOut','easeOut'),v.numberBumpAt);tw(q,'s',1,0.25,'elasticOut',v.numberBumpAt+0.08);}});}
 function catchSoak(it){const c=CFG.pickup.B,p=S.pin;
   tw(it,'x',px(),c.soakSeconds,'easeIn');tw(it,'y',PIN.ringY,c.soakSeconds,'easeIn');tw(it,'sx',c.soakEndScale,c.soakSeconds,'easeIn');tw(it,'sy',c.soakEndScale,c.soakSeconds,'easeIn');
-  at(c.soakSeconds,()=>{sfx('catch');it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,'easeOut');fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,{c:c.color,l:c.lightColor});
-    tw(p,'sx',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sy',c.playerPulseScale,c.playerPulseSeconds);tw(p,'sx',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);tw(p,'sy',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);});}
+  at(c.soakSeconds,()=>{sfx('catch');it.state='gone';p.tint=1;tw(p,'tint',0,c.ringFlashSeconds,E('strongOut','easeOut'));fx(c.rippleLottie,px(),PIN.ringY,c.rippleSize,{c:c.color,l:c.lightColor});
+    tw(p,'sx',c.playerPulseScale,c.playerPulseSeconds,E('strongOut','easeOut'));tw(p,'sy',c.playerPulseScale,c.playerPulseSeconds,E('strongOut','easeOut'));tw(p,'sx',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);tw(p,'sy',1,c.playerSettleSeconds,'elasticOut',c.playerPulseSeconds);});}
 function eyes(mode,seconds){const e={mode,s:0};S.pin.eyes=e;tw(e,'s',1,CFG.pickup.face.eyeInSeconds,'easeOutBack');at(seconds,()=>{tw(e,'s',0,0.12,'easeIn');at(0.13,()=>{if(S.pin.eyes===e)S.pin.eyes=null;});});}
 function flyTo(it,to,seconds,arcH,endScale,done){it.state='fly';it.u=0;const p0={x:it.x,y:it.y},p1={x:(p0.x+to.x)/2,y:Math.min(p0.y,to.y)-arcH};
   tw(it,'u',1,seconds,'easeIn');tw(it,'sx',endScale,seconds,'easeIn');tw(it,'sy',endScale,seconds,'easeIn');
@@ -288,19 +298,19 @@ const PICKUP={
   W(){const c=CFG.pickup.C,w=CFG.pickup.W.praise;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,w[i]));endAt=gt+0.2+3*c.streakGap+1.6;},
   coin(){const c=CFG.pickup.coin,a=CFG.pickup.A;S.hud={n:120,s:1};
     dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
-      const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+      const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,E('strongOut','easeOut'));tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
     endAt=gt+3.5;},
   coin2(){const c=CFG.pickup.coin2,a=CFG.pickup.A;S.hud={n:120,s:1};
     dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
-      it.state='rise';it.spin=c.spinHz;tw(it,'y',it.y-c.riseHeight,c.riseSeconds,'easeOut');tw(it,'alpha',0,c.fadeSeconds,'easeIn',c.fadeDelay);
+      it.state='rise';it.spin=c.spinHz;tw(it,'y',it.y-c.riseHeight,c.riseSeconds,'easeOut');tw(it,'alpha',0,c.fadeSeconds,E('strongOut','easeIn'),c.fadeDelay);
       upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
-      at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+      at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,E('strongOut','easeOut'));tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
     endAt=gt+3.5;},
   coinline(){const c=CFG.fall.line,k=CFG.pickup.coin2,a=CFG.pickup.A,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;S.hud={n:120,s:1};
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
     for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
-      it.state='rise';it.spin=k.spinHz;tw(it,'y',it.y-k.riseHeight,k.riseSeconds,'easeOut');tw(it,'alpha',0,k.fadeSeconds,'easeIn',k.fadeDelay);upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
-      at(k.fadeDelay+k.fadeSeconds,()=>{it.state='gone';S.hud.n++;S.hud.s=1;tw(S.hud,'s',k.counterBumpScale,0.07,'easeOut');tw(S.hud,'s',1,k.counterSettleSeconds,'elasticOut',0.07);});},
+      it.state='rise';it.spin=k.spinHz;tw(it,'y',it.y-k.riseHeight,k.riseSeconds,'easeOut');tw(it,'alpha',0,k.fadeSeconds,E('strongOut','easeIn'),k.fadeDelay);upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
+      at(k.fadeDelay+k.fadeSeconds,()=>{it.state='gone';S.hud.n++;S.hud.s=1;tw(S.hud,'s',k.counterBumpScale,0.07,E('strongOut','easeOut'));tw(S.hud,'s',1,k.counterSettleSeconds,'elasticOut',0.07);});},
       {x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true,img:'coin',coin:true});
     endAt=gt+t0+dt*c.count+1.6;},
   face(){dropItem(0.2,true,it=>{catchSoak(it);eyes('star',CFG.pickup.face.eyeSeconds);});endAt=gt+2.4;}
@@ -336,10 +346,10 @@ function tellDemo(list){at(0.2,()=>{S.labels=[];list.forEach(([m,dx,label])=>{co
 function sparkBurst(x,y,n,spd){for(let i=0;i<n;i++){const a=rnd()*6.283,v=spd*(0.4+rnd()*0.6);S.sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:1,s:0.6+rnd()*0.8,h:rnd()*360,life:0.5+rnd()*0.4,t:0});}}
 const BIG={
   starpower(){const c=CFG.big.starpower;
-    dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';const cx=it.x,cy=it.y;sfx('bubble');sfx('powerup');at(Math.max(0,c.seconds-LAB.timerLead),()=>sfx('timer'));fx(CFG.fall.bubble.popLottie,cx,cy,CFG.fall.bubble.popSize);
+    dropItem(0.2,true,it=>{it.bubble=false;it.state='gone';const cx=it.x,cy=it.y;sfx('bubble');sfx('powerup');if(MO.after)freeze=0.05;at(Math.max(0,c.seconds-LAB.timerLead),()=>sfx('timer'));fx(CFG.fall.bubble.popLottie,cx,cy,CFG.fall.bubble.popSize);
       fx(c.flashLottie,px(),PIN.ringY,c.flashSize,GOLD);squashPin(1.15,0.85,0.07,0.45);
       const P={t0:gt,dur:c.seconds,trail:[]};S.power=P;let tT=0,tS=0;
-      upd.push(d=>{const t=gt-P.t0;if(t>=P.dur){S.power=null;tw(S.pin,'dx',0,0.3,'easeOut');return false;}S.pin.dx=c.glide*Math.sin(6.283*t/P.dur);
+      upd.push(d=>{const t=gt-P.t0;if(t>=P.dur+E(0.25,0)){S.power=null;tw(S.pin,'dx',0,0.3,'easeOut');return false;}S.pin.dx=c.glide*Math.sin(6.283*Math.min(t,P.dur)/P.dur);if(t>=P.dur)return;
         tT+=d;if(tT>=c.trailEvery){tT=0;P.trail.push({x:px(),h:(gt*c.hueSpeed)%360});if(P.trail.length>c.trailGhosts)P.trail.shift();}
         tS+=d;if(tS>=c.sparkEvery){tS=0;const a=rnd()*6.283;S.sparks.push({x:px()+Math.cos(a)*50,y:PIN.ringY+Math.sin(a)*50,vx:Math.cos(a)*20,vy:-30,a:1,s:0.5+rnd()*0.7,h:rnd()*360,life:0.5,t:0});}});
       const fallT=(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed;[1.5,2.9].forEach((tc,hi)=>at(tc-fallT,()=>{const tx_=PIN.x+c.glide*Math.sin(6.283*tc/c.seconds);const b={x:tx_,y:SKY_Y,sx:1,sy:1,rot:0,alpha:1,state:'fall',t:0,flap:0,hz:hi};S.bats.push(b);
@@ -364,11 +374,16 @@ const BIG={
     dropItem(0.2,true,it=>{catchSoak(it);const p=S.pin;
       // 1. Anticipation: the player crouches and the camera eases back a hair, so the burst has something to spring from.
       at(Math.max(0,wait-c.anticipationSeconds),()=>{stopTweens(p,['sx','sy']);tw(p,'sx',c.crouchX,c.anticipationSeconds,'strongOut');tw(p,'sy',c.crouchY,c.anticipationSeconds,'strongOut');
-        tw(S.cam,'z',c.zoomPullBack,c.anticipationSeconds,'strongOut');});
+        if(!MO.after)tw(S.cam,'z',c.zoomPullBack,c.anticipationSeconds,'strongOut');});
       at(wait,()=>{
         // 2. Burst: one hit, everything that marks it lands on the same frame.
         S.front=true;sfx('finish');freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
-        tw(S.cam,'z',c.zoom,c.zoomInSeconds,'strongOut');tw(S.cam,'z',1,c.zoomOutSeconds,'strongInOut',c.zoomInSeconds+c.holdSeconds);
+        const out=c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds;
+        // Camera. Before: punches in on the burst frame, eases back after the hold.
+        // After: the burst lands first (hit-stop, shake), then a slower push-in starts once the shake is done,
+        // and the camera eases back out together with the banner, so it reads as one settle.
+        const camIn=E(c.cameraDelay,0),camInS=E(c.cameraInSeconds,c.zoomInSeconds),camOut=E(out,c.zoomInSeconds+c.holdSeconds),camOutS=E(c.cameraOutSeconds,c.zoomOutSeconds);
+        tw(S.cam,'z',E(c.cameraZoom,c.zoom),camInS,E('strongInOut','strongOut'),camIn);tw(S.cam,'z',1,camOutS,'strongInOut',camOut);
         S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};
         // 3. Launch: stretch out of the crouch into the first hop, then a smaller second hop. Landings squash (follow-through).
         tw(p,'sx',c.launchX,0.08,'strongOut');tw(p,'sy',c.launchY,0.08,'strongOut');tw(p,'sx',1,0.3,'easeOut',0.08);tw(p,'sy',1,0.3,'easeOut',0.08);
@@ -379,11 +394,10 @@ const BIG={
         const B={text:c.bannerText,s:c.bannerFromScale,a:0,oy:c.bannerRise,y:PIN.top-64};S.banner=B;
         tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'oy',0,c.bannerInSeconds,'strongOut',c.bannerDelay);tw(B,'a',1,0.18,'strongOut',c.bannerDelay);
         // 6. Settle: banner drifts up and fades out (ease out, never ease in), camera eases back.
-        const out=c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds;
         tw(B,'a',0,c.bannerOutSeconds,'strongOut',out);tw(B,'s',0.96,c.bannerOutSeconds,'strongOut',out);tw(B,'oy',-10,c.bannerOutSeconds,'strongOut',out);
-        at(Math.max(out+c.bannerOutSeconds,c.zoomInSeconds+c.holdSeconds+c.zoomOutSeconds)+0.1,()=>{S.front=false;});});});
+        at(Math.max(out+c.bannerOutSeconds,camOut+camOutS)+0.1,()=>{S.front=false;});});});
     upd.push(d=>{S.confetti.forEach(q=>{q.t+=d;q.vy+=c.confettiGravity*d;q.vx*=(1-1.2*d);q.x+=q.vx*d;q.y+=q.vy*d;q.r+=q.vr*d;if(q.t>1.9)q.a=Math.max(0,q.a-d*2.2);});});
-    endAt=gt+1.3+wait+c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds+c.bannerOutSeconds+0.3;}
+    endAt=gt+1.3+wait+c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds+Math.max(c.bannerOutSeconds,E(c.cameraOutSeconds,0))+0.3;}
 };
 upd=[];
 /* ----- hit ----- */
@@ -391,9 +405,9 @@ function dropBat(onHit,still){at(0.2,()=>{const b={x:PIN.x,y:SKY_Y,sx:1,sy:1,rot
   upd.push(dt=>{if(b.state!=='fall')return false;b.y+=CFG.shared.fallSpeed*dt;if(b.y>=CONTACT_Y){b.y=CONTACT_Y;b.state='hit';onHit(b);return false;}});});}
 function hitA(face,eye){HIT.A_(face,eye);}
 function daze(low,period,seconds){const t0=gt;S.daze=true;upd.push(()=>{const t=gt-t0;if(t>=seconds){S.pin.alpha=1;S.daze=false;return false;}const s=Math.sin(Math.PI*t/period);S.pin.alpha=1-(1-low)*s*s;});}
-function stars(mode,cfg,seconds,popTimes){const st={mode,t0:gt,cfg,list:[0,1,2].map(i=>({ph:i*2.094,s:0,a:1}))};S.stars=st;
-  st.list.forEach((x,i)=>tw(x,'s',1,0.18,'easeOutBack',i*0.04));
-  const pop=(x)=>{tw(x,'s',1.9,0.16,'easeOut');tw(x,'a',0,0.16,'easeIn');};
+function stars(mode,cfg,seconds,popTimes){const st={mode,t0:gt,cfg,list:[0,1,2].map(i=>({ph:i*2.094,s:E(0.5,0),a:E(0,1)}))};S.stars=st;
+  st.list.forEach((x,i)=>{tw(x,'s',1,0.18,'easeOutBack',i*0.04);if(MO.after)tw(x,'a',1,0.1,'strongOut',i*0.04);});
+  const pop=(x)=>{tw(x,'s',1.9,0.16,E('strongOut','easeOut'));tw(x,'a',0,0.16,E('strongOut','easeIn'));};
   if(popTimes)popTimes.forEach((t,i)=>at(t,()=>pop(st.list[i])));else if(mode==='today')at(seconds,()=>{S.stars=null;});else at(seconds,()=>st.list.forEach(pop));
   at(seconds+0.2,()=>{if(S.stars===st)S.stars=null;});}
 function bounceBat(b,c){b.state='bounce';let vx=c.hazardBounceVx,vy=c.hazardBounceVy;b.flap=1;upd.push(dt=>{vy+=c.hazardGravity*dt;b.x+=vx*dt;b.y+=vy*dt;b.rot+=c.hazardSpin*dt;b.t+=dt;if(b.y>H+80){b.state='gone';return false;}});}
@@ -405,17 +419,17 @@ const HIT={
   dizzy(){hitA(null,'dizzy');},
   A_(face,eye){dropBat(b=>{const c=CFG.hit.A,D=CFG.shared.dazeSeconds;if(face)b.face=face;if(eye)eyes(eye,D);sfx('bonk');freeze=c.hitStopSeconds;fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
       S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
-      bounceBat(b,c);stars('orbit',c,D,c.starPopTimes);daze(c.blinkLow,c.blinkPeriod,D);
+      bounceBat(b,c);later(0.12,()=>stars('orbit',c,D,c.starPopTimes));daze(c.blinkLow,c.blinkPeriod,D);
       at(D,()=>{const p=S.pin;tw(p,'sy',c.readyHopScaleY,0.08);tw(p,'sx',0.94,0.08);tw(p,'sy',1,c.readyHopSeconds,'easeOutBack',0.08);tw(p,'sx',1,c.readyHopSeconds,'easeOutBack',0.08);});});endAt=gt+3.2;},
   B(){dropBat(b=>{const c=CFG.hit.B,D=CFG.shared.dazeSeconds,p=S.pin;sfx('bonk');fx(c.bonkLottie,PIN.x,PIN.top-8,c.bonkSize);
       const t0=gt;upd.push(()=>{const t=gt-t0;if(t>c.wobbleSeconds){p.rot=0;return false;}p.rot=c.wobbleAngle*Math.sin(t*c.wobbleHz*6.283)*Math.exp(-c.wobbleDecay*t);});
       for(let i=0;i<c.coinCount;i++){const k={x:PIN.x,y:PIN.ringY,vx:(i?1:-1)*c.coinVx,vy:c.coinVy-(i*40),a:1,rot:0,t:0};S.coins.push(k);
         upd.push(dt=>{k.t+=dt;k.vy+=c.coinGravity*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.rot+=8*dt;if(k.y>GROUND-c.coinSize/2&&k.vy>0){k.y=GROUND-c.coinSize/2;k.vy=-k.vy*c.coinBounce;k.vx*=0.7;}if(k.t>c.coinFadeAt)k.a=Math.max(0,1-(k.t-c.coinFadeAt)/c.coinFadeSeconds);if(k.a<=0)return false;});}
-      bounceBat(b,c);stars('orbit',c,D);daze(c.blinkLow,c.blinkPeriod,D);});endAt=gt+3.2;},
+      bounceBat(b,c);later(0.12,()=>stars('orbit',c,D));daze(c.blinkLow,c.blinkPeriod,D);});endAt=gt+3.2;},
   C(){dropBat(b=>{const c=CFG.hit.C,D=CFG.shared.dazeSeconds,p=S.pin;fx(c.puffLottie,PIN.x,PIN.top-10,c.puffSize);b.alpha=0;
-      at(c.hazardHideSeconds,()=>{b.alpha=1;b.state='flutter';b.flap=1;b.sx=b.sy=0.85;tw(b,'x',c.flutterTo[0],c.flutterSeconds,'easeIn');tw(b,'y',c.flutterTo[1],c.flutterSeconds,'easeOut');tw(b,'alpha',0,0.3,'easeIn',c.flutterSeconds-0.3);
+      at(c.hazardHideSeconds,()=>{b.alpha=1;b.state='flutter';b.flap=1;b.sx=b.sy=0.85;tw(b,'x',c.flutterTo[0],c.flutterSeconds,'easeIn');tw(b,'y',c.flutterTo[1],c.flutterSeconds,'easeOut');tw(b,'alpha',0,0.3,E('strongOut','easeIn'),c.flutterSeconds-0.3);
         upd.push(dt=>{b.t+=dt;b.rot=Math.sin(b.t*14)*0.18;if(b.alpha<=0.01&&b.t>0.5){b.state='gone';return false;}});});
-      for(let i=0;i<c.fluffCount;i++){const f={x:PIN.x+(i-2.5)*16,y:PIN.top-20-(i%3)*10,a:1,r:5+(i%3)*2,t:0,ph:i*1.3,x0:PIN.x+(i-2.5)*20};S.fluff.push(f);tw(f,'a',0,0.5,'easeIn',c.fluffSeconds-0.5);
+      for(let i=0;i<c.fluffCount;i++){const f={x:PIN.x+(i-2.5)*16,y:PIN.top-20-(i%3)*10,a:1,r:5+(i%3)*2,t:0,ph:i*1.3,x0:PIN.x+(i-2.5)*20};S.fluff.push(f);tw(f,'a',0,0.5,E('strongOut','easeIn'),c.fluffSeconds-0.5);
         upd.push(dt=>{f.t+=dt;f.y+=(38+(i%2)*14)*dt;f.x=f.x0+Math.sin(f.t*4+f.ph)*12;if(f.t>c.fluffSeconds)return false;});}
       const h=c.knockbackSeconds/2;tw(p,'dx',c.knockback,c.knockbackSeconds,'easeOut');tw(p,'dy',-c.knockbackHeight,h,'easeOut');tw(p,'dy',0,h,'easeIn',h);
       at(c.knockbackSeconds,()=>{fx(c.dustLottie,PIN.x+c.knockback,GROUND-6,c.dustSize);squashPin(1.1,0.9,0.06,0.35);});
@@ -431,12 +445,12 @@ function drawStars(front){const st=S.stars;if(!st)return;const t=gt-st.t0,px=PIN
     if(st.mode==='today'){const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starRadius;sy=PIN.top-16+Math.sin(a)*st.cfg.starRadius*0.6;}
     else{const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starOrbitX;sy=PIN.top-12+Math.sin(a)*st.cfg.starOrbitY;isFront=Math.sin(a)>=0;sc=0.85+0.25*(Math.sin(a)*0.5+0.5);}
     if(isFront!==front)return;g.save();g.globalAlpha=x.a;g.translate(sx,sy+S.pin.dy);g.rotate(t*2+x.ph);g.scale(x.s*sc,x.s*sc);starPath(st.mode==='today'?6:8.5);g.fillStyle='#FFD84A';g.fill();if(st.mode!=='today'){g.lineWidth=1.6;g.strokeStyle='#FFF6C2';g.stroke();}g.restore();});}
-function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.y*k);const z=S.cam?S.cam.z:1;if(z!==1){const cx=PIN.x+S.pin.dx,cy=PIN.ringY;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
+function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.y*k);const z=S.cam&&!MO.reduced?S.cam.z:1;if(z!==1){const cx=PIN.x+S.pin.dx,cy=PIN.ringY;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
 function drawPin(){const p=S.pin,px=PIN.x+p.dx;
   // player pin, anchored at the tip so squash keeps it planted
   g.save();g.globalAlpha=p.alpha;g.translate(px,PIN.tip+p.dy);g.rotate(p.rot);g.scale(p.sx,p.sy);g.drawImage(IMG.pin,-PIN.w/2,-PIN.h,PIN.w,PIN.h+1);
   if(p.tint>0.01){g.globalAlpha=p.tint;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.lineWidth=9;g.strokeStyle=CFG.pickup.B.lightColor;g.shadowColor=CFG.pickup.B.color;g.shadowBlur=18;g.stroke();}
-  if(S.power){const c=CFG.big.starpower,t=gt-S.power.t0,left=S.power.dur-t,hue=(gt*c.hueSpeed)%360;g.globalAlpha=p.alpha*(left<c.warnSeconds?(Math.sin(gt*34)>0?1:0.25):1);g.shadowColor='hsl('+hue+',100%,60%)';g.shadowBlur=20;g.strokeStyle='hsl('+hue+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.stroke();
+  if(S.power){const c=CFG.big.starpower,t=gt-S.power.t0,left=S.power.dur-t,hue=(gt*c.hueSpeed)%360;g.globalAlpha=p.alpha*powerFade(t,left,c);g.shadowColor='hsl('+hue+',100%,60%)';g.shadowBlur=20;g.strokeStyle='hsl('+hue+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(0,-(PIN.tip-PIN.ringY),PIN.ringR-1,0,6.283);g.stroke();
     g.shadowBlur=0;}
   if(p.eyes&&p.eyes.s>0.01){const e=p.eyes;[-10.3,8.4].forEach((ex,i)=>{g.save();g.globalAlpha=p.alpha;g.shadowBlur=0;g.translate(ex,-67.1);g.scale(e.s,e.s);g.fillStyle='#fff';g.beginPath();g.arc(0,0,7,0,6.283);g.fill();
       if(e.mode==='star'){g.rotate(Math.sin(gt*9+i)*0.25);starPath(6.6);g.fillStyle='#FFC400';g.fill();g.lineWidth=1;g.strokeStyle='#E08A00';g.stroke();}
@@ -537,7 +551,7 @@ function drawCrystal(x,y,h,alpha){const c=CFG.big.starpower,hue=(gt*c.crystalHue
   g.restore();}
 function draw(){
   g=g1;applyView();g.clearRect(-200,-200,W+400,H+400);
-  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
+  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t)*(MO.reduced?0:1);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
   g.translate(ox,oy);
   g.drawImage(IMG[T.bg],-4,-4,W+8,H+8);
   const p=S.pin,px=PIN.x+p.dx;
@@ -545,7 +559,7 @@ function draw(){
   // landing shadows
   S.items.forEach(it=>{if(!it.shadow||(it.state!=='fall'&&it.state!=='spawn'))return;const c=CFG.fall.spawn,q=Math.max(0,Math.min(1,(it.y-SKY_Y)/(CONTACT_Y-SKY_Y)));g.save();g.globalAlpha=c.shadowMinAlpha+(c.shadowMaxAlpha-c.shadowMinAlpha)*q;g.fillStyle='#241d4f';g.beginPath();const w=(c.shadowMinWidth+(c.shadowMaxWidth-c.shadowMinWidth)*q)/2;g.ellipse(it.bx,GROUND+4,w,w*0.22,0,0,6.283);g.fill();g.restore();});
   // star power trail
-  if(S.power){S.power.trail.forEach((q,i)=>{g.save();g.globalAlpha=0.07*(i+1);g.strokeStyle='hsl('+q.h+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(q.x,PIN.ringY,PIN.ringR-1,0,6.283);g.stroke();g.restore();});}
+  if(S.power){const pt=gt-S.power.t0,pf=MO.after?powerFade(pt,S.power.dur-pt,{warnSeconds:0}):1;S.power.trail.forEach((q,i)=>{g.save();g.globalAlpha=0.07*(i+1)*pf;g.strokeStyle='hsl('+q.h+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(q.x,PIN.ringY,PIN.ringR-1,0,6.283);g.stroke();g.restore();});}
   drawStars(false);
   drawPin();
   S.bats.forEach(b=>{if(b.state==='gone')return;const hz=T.haz[(b.hz||0)%T.haz.length];
@@ -616,7 +630,7 @@ const STEPS={
   'fall.tellB':[['Glow','Left. Red glow and ping ring only','See Bat warning','fall.tell keys'],['High contrast','Right. Same timing, with a white edge on the glow and ring and a small badge. Passes the contrast check on every background in the lab','See Bat warning','keylineColor, keylineWidth, badgeSize, badgeBob']],
   'fall.wings':[['Wings','Wings lift and fold a little, a few times a second. Insects fold their wings quickly instead of lifting them','Wing layers as child SpriteComponents, RotateEffect about the shoulder, sine, infinite. The lab fakes it by folding strips of the flat sprite','flapHz, wingLift, wingFold, buzzHz, buzzFold'],['No wings','A hazard with no wings rocks gently side to side','RotateEffect, sine, infinite','rockAngle, rockHz'],['On a hit','Faster, bigger flap while it bounces away','Same effect with the hit values','hitFlapHz, hitWingLift']],
   'big.starpower':[['Crystal','A faceted crystal floats down in a bubble. It is one colour at a time in three tones, and that colour drifts slowly through the rainbow. A glint sweeps across it and a small star twinkles at the tip. Drawn in code in the lab; needs final art','Sprite with a hue ColorEffect, or a short looping Lottie','crystalSize, crystalHueSpeed, crystalLight, crystalMid, crystalDark'],['Power on','Bubble pops and the crystal is gone at once. Gold flash on the avatar, player squash','Lottie one-shot + ScaleEffect','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through the same hues as the crystal, with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
-  'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Breath','The catch sound plays all the way through, then a short pause','Wait for the picked catch sound to end, plus the pause set in the Sound Lab','catch sound length + finishGap'],['Anticipation','Player crouches (wider and shorter) and the camera eases back a hair, just before the burst','ScaleEffect + camera zoom, Cubic(0.23,1,0.32,1)','anticipationSeconds, crouchX, crouchY, zoomPullBack'],['Burst','On one frame: short hit-stop, finish music, light burst, camera push-in, small shake','Pause game time; camera zoom Cubic(0.23,1,0.32,1) in, Cubic(0.77,0,0.175,1) back out after the hold','hitStopSeconds, zoom, zoomInSeconds, holdSeconds, zoomOutSeconds, shake, shakeSeconds'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Launch and hops','Player stretches up out of the crouch into a big hop, then a smaller hop; each landing squashes and settles','SequenceEffect: ScaleEffect stretch, MoveEffect up (easeOut) and down (easeIn, like gravity), ScaleEffect squash','launchX, launchY, hopHeight, hopSeconds'],['Confetti','Two uneven waves (60% then 40%), each spread over three frames 30 ms apart','ConfettiComponent from the drag and drop kit','confettiCount, confettiDelay, confetti2Delay, confettiGravity'],['Banner','Comes in after the burst: rises 16 px, scales from 0.86 with a small overshoot, fades in fast. Leaves by drifting up, shrinking to 0.96 and fading','Flutter overlay widget; scale easeOutBack, rise and fade Cubic(0.23,1,0.32,1). Never scale from 0, never fade out with easeIn','bannerDelay, bannerFromScale, bannerRise, bannerInSeconds, bannerHoldSeconds, bannerOutSeconds']],
+  'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Breath','The catch sound plays all the way through, then a short pause','Wait for the picked catch sound to end, plus the pause set in the Sound Lab','catch sound length + finishGap'],['Anticipation','Player crouches (wider and shorter) just before the burst','ScaleEffect, Cubic(0.23,1,0.32,1)','anticipationSeconds, crouchX, crouchY'],['Burst','On one frame: short hit-stop, finish music, light burst, small shake','Pause game time, then a short camera shake','hitStopSeconds, shake, shakeSeconds'],['Camera push','Starts 0.12 s after the burst, once the shake is done. Slow push-in to 1.08, holds, then eases back out at the same moment the banner leaves','Camera zoom, Cubic(0.77,0,0.175,1) both ways','cameraDelay, cameraZoom, cameraInSeconds, cameraOutSeconds'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Launch and hops','Player stretches up out of the crouch into a big hop, then a smaller hop; each landing squashes and settles','SequenceEffect: ScaleEffect stretch, MoveEffect up (easeOut) and down (easeIn, like gravity), ScaleEffect squash','launchX, launchY, hopHeight, hopSeconds'],['Confetti','Two uneven waves (60% then 40%), each spread over three frames 30 ms apart','ConfettiComponent from the drag and drop kit','confettiCount, confettiDelay, confetti2Delay, confettiGravity'],['Banner','Comes in after the burst: rises 16 px, scales from 0.86 with a small overshoot, fades in fast. Leaves by drifting up, shrinking to 0.96 and fading','Flutter overlay widget; scale easeOutBack, rise and fade Cubic(0.23,1,0.32,1). Never scale from 0, never fade out with easeIn','bannerDelay, bannerFromScale, bannerRise, bannerInSeconds, bannerHoldSeconds, bannerOutSeconds']],
   'pop.halo':[['Contact','Soft gold glow. A white comet arc laps a tilted ring once, a thinner yellow arc follows half a turn behind, three glowing glints pop where it passes','One Lottie one-shot, 0.7 s. Uses trim paths and radial gradient fills','popLottie, popSize'],['Everything else','Item pop, player squash and count popup as in Pop and praise','See Pop and praise','pickup keys']],
   'pop.twinkle':[['Contact','Five glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','One Lottie one-shot, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
   'pop.bloom':[['Contact','A gold glow blooms, a horizontal and a vertical flare snap out and collapse, a centre star turns, one thin ring','One Lottie one-shot, 0.43 s','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
@@ -641,6 +655,7 @@ function devNotes(kind,opt){
   h+='<pre>"animation": '+JSON.stringify(snake(Object.assign({},opt==='today'?{}:CFG.shared,cfg||{})),null,2)+'</pre>';
   h+='<div class="note">'+(lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only. Spawn it at the event point, play once, remove at the end. The pickup Lotties use a magenta placeholder that is swapped for the item colour.<br>':'')+
     'Sizes and positions are design units: Figma px on the 1194 x 834 game frame. Turn them into screen ratios the way <code>docs/flame-sizing-strategy.md</code> does for this game (x over 1194, y over 834). Never ship pixel values.<br>Keys are shown in snake_case for the Freezed config model (<code>lib/models/</code>, one model per file). Curves use Flutter names. Timed steps are Flame effects or timer components, never <code>Future.delayed</code>.<br>Components are <code>*_component.dart</code> files in <code>lib/games/catch_falling_object/</code>. They read through facade methods on the game and never touch <code>ref</code> or providers.<br>Lottie files and art load through <code>Flame.bundle</code> with no <code>assets/</code> prefix. Never use <code>rootBundle</code> or a plain asset loader: streamed assets are not in the app bundle and would show blank on a device.<br>Words the player sees (<code>banner_text</code>, <code>praise</code>) go in <code>lib/l10n/app_en.arb</code>. Hex colours become named <code>VividColors</code> tokens.</div>';
+  if(MO.after)h+='<div class="note"><b>Motion rules (After).</b> Quick feedback (squash in, bumps, pulses, flashes) uses <code>Cubic(0.23, 1, 0.32, 1)</code>. Fade outs use the same curve, never <code>Curves.easeIn</code>. Text, stars and spawned items appear from about half size with a fast fade, never from zero. Falls and hop landings keep <code>Curves.easeIn</code> because that is gravity. Nothing flashes faster than 3 times a second. When <code>MediaQuery.of(context).disableAnimations</code> is true, skip screen shake and camera zoom and keep everything else.</div>';
   document.getElementById('devBody').innerHTML=h;
 }
 function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full':'tall';if(VIEWS[v]!==VIEW)setView(v);reset();KINDS[kind][1][opt]();if(isFinite(endAt))endAt+=0.8;
@@ -658,6 +673,9 @@ let curGroup='fall';function showGroup(id){curGroup=id;if(id==='sound'){document
     b.innerHTML='<span><div class="t">'+tx(o[1])+'</div><div class="d">'+tx(o[2])+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
 function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
 
+const syncMo=()=>document.querySelectorAll('#motion button').forEach(x=>x.classList.toggle('on',(x.dataset.m==='1')===MO.after));syncMo();
+document.querySelectorAll('#motion button').forEach(b=>b.onclick=()=>{MO.after=b.dataset.m==='1';saveMo();syncMo();if(cur)fire(cur.kind,cur.opt);});
+const rd=document.getElementById('reduced');rd.checked=MO.reduced;rd.onchange=()=>{MO.reduced=rd.checked;saveMo();if(cur)fire(cur.kind,cur.opt);};
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
 function renderLab(){document.getElementById('pTitle').textContent='Sound Lab';
   document.getElementById('pBlurb').textContent='The only place sounds are chosen. Tap a sound to hear it and use it. Picks are kept in this browser.';
