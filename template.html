@@ -68,7 +68,6 @@
         <span class="seg" id="zoom"><button data-v="auto" class="on">Game view</button><button data-v="full">Full screen</button></span>
         <span class="seg" id="speed"><button data-s="1" class="on">1x</button><button data-s="0.5">0.5x</button><button data-s="0.25">0.25x</button></span>
         <span class="seg" id="itemPick"></span>
-        <label class="chk"><input type="checkbox" id="reduced"> Reduced motion</label>
       </span>
     </div>
   </div>
@@ -171,8 +170,6 @@ const CURVES={linear:x=>x,easeOut:cubic(0,0,.58,1),easeIn:cubic(.42,0,1,1),easeI
 let speed=1,gt=0,freeze=0,tweens=[],timers=[],upd=[],S=null,last=null,cur=null,endAt=Infinity;
 function tw(o,k,to,d,c,delay){tweens.push({o,k,to,d:Math.max(d,1e-4),c:CURVES[c||'easeOut'],t0:gt+(delay||0),a:null});}
 function at(delay,fn){timers.push({t:gt+delay,fn});}
-const MOKEY='nlo-cfo-motion-v1',MO={reduced:false};try{Object.assign(MO,JSON.parse(localStorage.getItem(MOKEY)||'{}'));}catch(e){}
-function saveMo(){try{localStorage.setItem(MOKEY,JSON.stringify(MO));}catch(e){}}
 // Star power ring: fades in over 0.2 s, out over 0.25 s, and the end warning pulses smoothly at 2.5 Hz (under 3 flashes a second).
 function powerFade(t,left,c){
   const inA=CURVES.strongOut(Math.min(1,t/0.2)),outA=left<0?Math.max(0,1+left/0.25):1,warn=left<c.warnSeconds&&left>0?0.675+0.325*Math.cos(6.283*2.5*(c.warnSeconds-left)):1;return inA*outA*warn;}
@@ -444,7 +441,7 @@ function drawStars(front){const st=S.stars;if(!st)return;const t=gt-st.t0,px=PIN
     if(st.mode==='today'){const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starRadius;sy=PIN.top-16+Math.sin(a)*st.cfg.starRadius*0.6;}
     else{const a=x.ph+t*st.cfg.starSpin;sx=px+Math.cos(a)*st.cfg.starOrbitX;sy=PIN.top-12+Math.sin(a)*st.cfg.starOrbitY;isFront=Math.sin(a)>=0;sc=0.85+0.25*(Math.sin(a)*0.5+0.5);}
     if(isFront!==front)return;g.save();g.globalAlpha=x.a;g.translate(sx,sy+S.pin.dy);g.rotate(t*2+x.ph);g.scale(x.s*sc,x.s*sc);starPath(st.mode==='today'?6:8.5);g.fillStyle='#FFD84A';g.fill();if(st.mode!=='today'){g.lineWidth=1.6;g.strokeStyle='#FFF6C2';g.stroke();}g.restore();});}
-function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.y*k);const z=S.cam&&!MO.reduced?S.cam.z:1;if(z!==1){const cx=PIN.x+S.pin.dx,cy=PIN.ringY;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
+function applyView(){const k=BACK/VIEW.w;g.setTransform(k,0,0,k,-VIEW.x*k,-VIEW.y*k);const z=S.cam?S.cam.z:1;if(z!==1){const cx=PIN.x+S.pin.dx,cy=PIN.ringY;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
 function drawPin(){const p=S.pin,px=PIN.x+p.dx;
   // player pin, anchored at the tip so squash keeps it planted
   g.save();g.globalAlpha=p.alpha;g.translate(px,PIN.tip+p.dy);g.rotate(p.rot);g.scale(p.sx,p.sy);g.drawImage(IMG.pin,-PIN.w/2,-PIN.h,PIN.w,PIN.h+1);
@@ -550,7 +547,7 @@ function drawCrystal(x,y,h,alpha){const c=CFG.big.starpower,hue=(gt*c.crystalHue
   g.restore();}
 function draw(){
   g=g1;applyView();g.clearRect(-200,-200,W+400,H+400);
-  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t)*(MO.reduced?0:1);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
+  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
   g.translate(ox,oy);
   g.drawImage(IMG[T.bg],-4,-4,W+8,H+8);
   const p=S.pin,px=PIN.x+p.dx;
@@ -597,10 +594,10 @@ function draw(){
 const KINDS={pop:['Pop and praise workshop',POP],pickup:['Sun drop pickup',PICKUP],hit:['Bat hit',HIT],fall:['While falling',FALL],big:['Power and finish',BIG]};
 const OPTS={
   pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
-  fall:[['spawn','Spawn flash','Light rays as the item appears, then it falls'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
+  fall:[['spawn','Spawn flash','Light rays as the item appears, then it falls'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
   big:[['starpower','Star power','A rainbow crystal floats down in a bubble, pops on the catch, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
   pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Twinkle pop','Soft glints twinkle and float up on each catch. No words or numbers'],['W','Twinkle pop, with words','The same twinkle, with a growing word on each catch in a streak'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
-  hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
+  hit:[['today','Today','Hard blink, three stars, hazard falls through'],['B','Spin out','Wobble, two coins pop out, hazard bounces off']]
 };
 const STEPS={
   'pickup.B':[['Item falling','Gentle sway, glint, soft halo. Always faces front, no rotation','Code: update() on the item component','idleSway, idleSwayHz, glintEvery'],['Soak','Item moves to the ring centre and shrinks','MoveEffect + ScaleEffect, easeIn','soakSeconds, soakEndScale'],['Ring flash','Ring glows gold, the same for every item, two ripples, then small sparkles and dots that burst out past the ripples','Code stroke fade + Lottie one-shot','ringFlashSeconds, rippleLottie, rippleSize'],['Player pulse','Scale up then settle','ScaleEffect, easeOut then elasticOut','playerPulseScale, playerPulseSeconds, playerSettleSeconds']],
@@ -652,7 +649,7 @@ function devNotes(kind,opt){
   h+='<pre>"animation": '+JSON.stringify(snake(Object.assign({},opt==='today'?{}:CFG.shared,cfg||{})),null,2)+'</pre>';
   h+='<div class="note">'+(lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only. Spawn it at the event point, play once, remove at the end. The pickup Lotties use a magenta placeholder that is swapped for the item colour.<br>':'')+
     'Sizes and positions are design units: Figma px on the 1194 x 834 game frame. Turn them into screen ratios the way <code>docs/flame-sizing-strategy.md</code> does for this game (x over 1194, y over 834). Never ship pixel values.<br>Keys are shown in snake_case for the Freezed config model (<code>lib/models/</code>, one model per file). Curves use Flutter names. Timed steps are Flame effects or timer components, never <code>Future.delayed</code>.<br>Components are <code>*_component.dart</code> files in <code>lib/games/catch_falling_object/</code>. They read through facade methods on the game and never touch <code>ref</code> or providers.<br>Lottie files and art load through <code>Flame.bundle</code> with no <code>assets/</code> prefix. Never use <code>rootBundle</code> or a plain asset loader: streamed assets are not in the app bundle and would show blank on a device.<br>Words the player sees (<code>banner_text</code>, <code>praise</code>) go in <code>lib/l10n/app_en.arb</code>. Hex colours become named <code>VividColors</code> tokens.</div>';
-  h+='<div class="note"><b>Motion rules.</b> Quick feedback (squash in, bumps, pulses, flashes) uses <code>Cubic(0.23, 1, 0.32, 1)</code>. Fade outs use the same curve, never <code>Curves.easeIn</code>. Text, stars and spawned items appear from about half size with a fast fade, never from zero. Falls and hop landings keep <code>Curves.easeIn</code> because that is gravity. Nothing flashes faster than 3 times a second. When <code>MediaQuery.of(context).disableAnimations</code> is true, skip screen shake and camera zoom and keep everything else.</div>';
+  h+='<div class="note"><b>Motion rules.</b> Quick feedback (squash in, bumps, pulses, flashes) uses <code>Cubic(0.23, 1, 0.32, 1)</code>. Fade outs use the same curve, never <code>Curves.easeIn</code>. Text, stars and spawned items appear from about half size with a fast fade, never from zero. Falls and hop landings keep <code>Curves.easeIn</code> because that is gravity. Nothing flashes faster than 3 times a second.</div>';
   document.getElementById('devBody').innerHTML=h;
 }
 function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full':'tall';if(VIEWS[v]!==VIEW)setView(v);reset();KINDS[kind][1][opt]();if(isFinite(endAt))endAt+=0.8;
@@ -665,14 +662,13 @@ const GROUPS=[
   {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin2'],['pickup','coinline']]},
   {id:'hit',t:'Bat spin out',d:'What happens when a hazard hits the player.',items:[['hit','B']]},
   {id:'finish',t:'Round complete',d:'The celebration on the last catch of the round.',items:[['big','finish']]},
-  {id:'future',t:'Future phase',future:true,d:'Ideas that are not in the PRD yet, plus the current game for reference.',items:[['_','Ideas'],['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell','Bat warning, red glow'],['hit','A'],['hit','surprised'],['big','starpower'],['_','Current game, for reference'],['pickup','today','Today, item pickup'],['hit','today','Today, bat hit']]}];
+  {id:'future',t:'Future phase',future:true,d:'Ideas that are not in the PRD yet, plus the current game for reference.',items:[['_','Ideas'],['fall','spawn'],['fall','bubble'],['fall','line'],['big','starpower'],['_','Current game, for reference'],['pickup','today','Today, item pickup'],['hit','today','Today, bat hit']]}];
 let curGroup='warn';function showGroup(id){curGroup=id;if(id==='sound'){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));return renderLab();}const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
   document.getElementById('pTitle').textContent=tx(G.t);document.getElementById('pBlurb').textContent=tx(G.d);const box=document.getElementById('pBody');box.innerHTML='';
   G.items.forEach(([kind,opt,label])=>{if(kind==='_'){const h=document.createElement('div');h.className='grp';h.textContent=opt;box.appendChild(h);return;}const o=OPTS[kind].find(x=>x[0]===opt);if(!o||(opt==='surprised'&&T.id!=='w1r3'))return;const b=document.createElement('button');b.className='opt'+(opt==='today'?' today':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
     b.innerHTML='<span><div class="t">'+tx(label||o[1])+'</div><div class="d">'+tx(o[2])+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
 function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;if(G.future)b.className='future';b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
 
-const rd=document.getElementById('reduced');rd.checked=MO.reduced;rd.onchange=()=>{MO.reduced=rd.checked;saveMo();if(cur)fire(cur.kind,cur.opt);};
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
 function renderLab(){document.getElementById('pTitle').textContent='Sound Lab';
   document.getElementById('pBlurb').textContent='The only place sounds are chosen. Tap a sound to hear it and use it. Picks are kept in this browser.';
