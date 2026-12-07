@@ -41,6 +41,9 @@
   #tpl button.on{background:var(--acc);border-color:var(--acc)}
   .tabs button{border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:var(--mut)}
   .tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .tabs button.future{border-style:dashed}
+  .grp{margin:16px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+  .grp:first-child{margin-top:4px}
   details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
   summary{cursor:pointer;font-weight:700;font-size:15px}
   table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px;font-family:system-ui,sans-serif;font-weight:400}
@@ -112,7 +115,7 @@ const CFG={
     rise:{popLottie:'lottie/cfo/cfo_pop_rise.json', popSize:266, numberBumpAt:0.36, numberBumpScale:1.3}
   },
   fall:{
-    spawn:{raysLottie:'lottie/cfo/cfo_spawn_rays.json', raysSize:210, popInSeconds:0.2, holdSeconds:0.15, shadowMinWidth:16, shadowMaxWidth:56, shadowMinAlpha:0.15, shadowMaxAlpha:0.45},
+    spawn:{raysLottie:'lottie/cfo/cfo_spawn_rays.json', raysSize:210, popInSeconds:0.2, holdSeconds:0.15},
     bubble:{bubbleRadius:40, bubbleBob:0.03, fallSpeed:170, popLottie:'lottie/cfo/cfo_bubble_pop.json', popSize:170},
     line:{count:4, spacingX:60, staggerY:70},
     tell:{hazardScale:1.15, glowHz:2.2, glowColor:'#FF2D55', glowRadius:50, glowMinAlpha:0.15, glowMaxAlpha:0.6, glowCore:0.8, ringStartRadius:30, ringEndRadius:54, ringWidth:3, ringAlpha:0.65,
@@ -258,7 +261,7 @@ function squashPin(x,y,inS,outS){const p=S.pin,cv='strongOut';tw(p,'sx',x,inS,cv
 const CONTACT_Y=PIN.top-22, START_Y=CONTACT_Y-150, SKY_Y=215;
 function px(){return PIN.x+S.pin.dx;}
 function dropItem(delay,life,onCatch,o){o=o||{};at(delay,()=>{const it=mkItem(o.x===undefined?px():o.x,o.startY===undefined?SKY_Y:o.startY,life);
-  it.bx=it.x;it.img=o.img;it.coin=o.coin;it.crystal=o.crystal;it.shadow=o.shadow;it.bubble=o.bubble;it.vy=o.speed||CFG.shared.fallSpeed;S.items.push(it);
+  it.bx=it.x;it.img=o.img;it.coin=o.coin;it.crystal=o.crystal;it.bubble=o.bubble;it.vy=o.speed||CFG.shared.fallSpeed;S.items.push(it);
   const go=()=>upd.push(dt=>{if(it.state!=='fall')return false;it.t+=dt;it.y+=it.vy*dt;
     if(life&&!it.coin){const sh=CFG.shared;it.x=it.bx+Math.sin(it.t*sh.idleSwayHz*6.283)*sh.idleSway*Math.max(0,Math.min(1,(CONTACT_Y-it.y)/70));}
     if(it.y>=CONTACT_Y){it.y=CONTACT_Y;if(o.x===undefined)it.x=px();it.state='caught';onCatch(it);return false;}});
@@ -295,20 +298,20 @@ const PICKUP={
   W(){const c=CFG.pickup.C,w=CFG.pickup.W.praise;for(let i=0;i<3;i++)dropItem(0.2+i*c.streakGap,true,it=>pickupA(it,i+1,w[i]));endAt=gt+0.2+3*c.streakGap+1.6;},
   coin(){const c=CFG.pickup.coin,a=CFG.pickup.A;S.hud={n:120,s:1};
     dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
-      const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'strongOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+      const h=hudPos();flyTo(it,{x:h.x+92,y:h.y},c.flySeconds,c.flyArcHeight,0.6,()=>{S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'strongOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y});
     endAt=gt+3.5;},
   coin2(){const c=CFG.pickup.coin2,a=CFG.pickup.A;S.hud={n:120,s:1};
     dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
       it.state='rise';it.spin=c.spinHz;tw(it,'y',it.y-c.riseHeight,c.riseSeconds,'easeOut');tw(it,'alpha',0,c.fadeSeconds,'strongOut',c.fadeDelay);
       upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
-      at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'strongOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y,shadow:true});
+      at(c.fadeDelay+c.fadeSeconds,()=>{it.state='gone';S.hud.n++;tw(S.hud,'s',c.counterBumpScale,0.07,'strongOut');tw(S.hud,'s',1,c.counterSettleSeconds,'elasticOut',0.07);});},{img:'coin',coin:true,startY:SKY_Y});
     endAt=gt+3.5;},
   coinline(){const c=CFG.fall.line,k=CFG.pickup.coin2,a=CFG.pickup.A,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;S.hud={n:120,s:1};
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
     for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>{sfx('coin',{step:typeof i==='number'?i:0});fx(a.popLottie,it.x,it.y,a.popSize,GOLD);squashPin(a.playerSquashX,a.playerSquashY,a.playerSquashSeconds,a.playerSettleSeconds);
       it.state='rise';it.spin=k.spinHz;tw(it,'y',it.y-k.riseHeight,k.riseSeconds,'easeOut');tw(it,'alpha',0,k.fadeSeconds,'strongOut',k.fadeDelay);upd.push(d=>{if(it.state!=='rise')return false;it.t+=d;});
       at(k.fadeDelay+k.fadeSeconds,()=>{it.state='gone';S.hud.n++;S.hud.s=1;tw(S.hud,'s',k.counterBumpScale,0.07,'strongOut');tw(S.hud,'s',1,k.counterSettleSeconds,'elasticOut',0.07);});},
-      {x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true,img:'coin',coin:true});
+      {x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,img:'coin',coin:true});
     endAt=gt+t0+dt*c.count+1.6;},
   face(){dropItem(0.2,true,it=>{catchSoak(it);eyes('star',CFG.pickup.face.eyeSeconds);});endAt=gt+2.4;}
 };
@@ -318,11 +321,11 @@ const POP={};['halo','twinkle','bloom','rise'].forEach(k=>{POP[k]=()=>{S.pop=CFG
 
 /* ----- while falling ----- */
 const FALL={
-  spawn(){at(1.0,()=>tw(S.pin,'dx',110,0.55,'easeInOut'));dropItem(0.2,true,catchSoak,{x:PIN.x+110,startY:SKY_Y,shadow:true,spawnFlash:true});endAt=gt+3.2;},
-  bubble(){const c=CFG.fall.bubble;dropItem(0.2,true,it=>{it.bubble=false;sfx('bubble');fx(c.popLottie,it.x,it.y,c.popSize);pickupA(it,1);},{startY:SKY_Y,bubble:true,speed:c.fallSpeed,shadow:true});endAt=gt+3.4;},
+  spawn(){at(1.0,()=>tw(S.pin,'dx',110,0.55,'easeInOut'));dropItem(0.2,true,catchSoak,{x:PIN.x+110,startY:SKY_Y,spawnFlash:true});endAt=gt+3.2;},
+  bubble(){const c=CFG.fall.bubble;dropItem(0.2,true,it=>{it.bubble=false;sfx('bubble');fx(c.popLottie,it.x,it.y,c.popSize);pickupA(it,1);},{startY:SKY_Y,bubble:true,speed:c.fallSpeed});endAt=gt+3.4;},
   line(){const c=CFG.fall.line,x0=-c.spacingX*(c.count-1)/2,t0=0.2+(CONTACT_Y-SKY_Y)/CFG.shared.fallSpeed,dt=c.staggerY/CFG.shared.fallSpeed;
     at(0.3,()=>tw(S.pin,'dx',x0,0.5,'easeInOut'));at(t0,()=>tw(S.pin,'dx',-x0,dt*(c.count-1),'linear'));
-    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i,shadow:true});
+    for(let i=0;i<c.count;i++)dropItem(0.2,true,it=>pickupA(it,i+1),{x:PIN.x+x0+c.spacingX*i,startY:SKY_Y-c.staggerY*i});
     endAt=gt+t0+dt*c.count+1.4;},
   tell(){tellDemo([['today',-110,'Today'],['glow',110,'With warning']]);},
   rim(){tellDemo([['today',-110,'Today'],['rim',110,'Soft glow']]);},
@@ -552,8 +555,6 @@ function draw(){
   g.drawImage(IMG[T.bg],-4,-4,W+8,H+8);
   const p=S.pin,px=PIN.x+p.dx;
   spr(IMG.glow,px,GROUND+1,102,25,{a:0.95*(p.dy<-2?0.6:1)});
-  // landing shadows
-  S.items.forEach(it=>{if(!it.shadow||(it.state!=='fall'&&it.state!=='spawn'))return;const c=CFG.fall.spawn,q=Math.max(0,Math.min(1,(it.y-SKY_Y)/(CONTACT_Y-SKY_Y)));g.save();g.globalAlpha=c.shadowMinAlpha+(c.shadowMaxAlpha-c.shadowMinAlpha)*q;g.fillStyle='#241d4f';g.beginPath();const w=(c.shadowMinWidth+(c.shadowMaxWidth-c.shadowMinWidth)*q)/2;g.ellipse(it.bx,GROUND+4,w,w*0.22,0,0,6.283);g.fill();g.restore();});
   // star power trail
   if(S.power){const pt=gt-S.power.t0,pf=powerFade(pt,S.power.dur-pt,{warnSeconds:0});S.power.trail.forEach((q,i)=>{g.save();g.globalAlpha=0.07*(i+1)*pf;g.strokeStyle='hsl('+q.h+',100%,62%)';g.lineWidth=9;g.beginPath();g.arc(q.x,PIN.ringY,PIN.ringR-1,0,6.283);g.stroke();g.restore();});}
   drawStars(false);
@@ -596,7 +597,7 @@ function draw(){
 const KINDS={pop:['Pop and praise workshop',POP],pickup:['Sun drop pickup',PICKUP],hit:['Bat hit',HIT],fall:['While falling',FALL],big:['Power and finish',BIG]};
 const OPTS={
   pop:[['halo','Halo swirl','A comet of light laps the catch point once and leaves three glints'],['twinkle','Twinkle float','Soft glints appear one by one, twinkle and drift up'],['bloom','Bloom flare','One clean flash: a glow blooms and a cross flare snaps out'],['rise','Gather up','Motes of light pull in and up into the number, which flashes']],
-  fall:[['spawn','Spawn flash and shadow','Light rays as the item appears, and a shadow on the bridge that grows as it nears'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
+  fall:[['spawn','Spawn flash','Light rays as the item appears, then it falls'],['bubble','Bubble for a special item','A special item floats down in a bubble that pops on the catch'],['line','Catch line','Four sun drops arrive in a diagonal line so the catch feels planned'],['wings','Bat idle','Left bat is today. Right bat moves gently on the way down so it feels alive'],['tell','Bat warning','Left bat is today. Right bat is slightly bigger, with a soft red glow and a ring that pings outward'],['shape','Bat warning, shape glow','Left is the red glow. On the right the red glow follows the outline of the bat and flashes'],['double','Bat warning, double ping','Left is the red glow. On the right the glow is softer and two rings chase each other outward'],['siren','Bat warning, siren','Left is the red glow. On the right a steady glow has two soft beams that sweep round like a warning light']],
   big:[['starpower','Star power','A rainbow crystal floats down in a bubble, pops on the catch, then a rainbow ring and trail for 4 seconds'],['finish','Round complete','Gentle camera push-in, soft beams and two rings, banner, confetti']],
   pickup:[['today','Today','Small uneven dot burst, item fades past the player'],['B','Soak in','Item is pulled into the avatar, ring flashes'],['C','Twinkle pop','Soft glints twinkle and float up on each catch. No words or numbers'],['W','Twinkle pop, with words','The same twinkle, with a growing word on each catch in a streak'],['coin2','Coin catch, float up','Coin rises straight up above the player and fades out, counter bumps'],['coinline','Coin catch line, float up','Four coins arrive in a diagonal line; each floats up and fades as it is caught, and the counter ticks up each time']],
   hit:[['today','Today','Hard blink, three stars, hazard falls through'],['A','Bonk and bounce','Impact star, squash, hazard bounces off, stars pop one by one'],['B','Spin out','Wobble, two coins pop out, hazard bounces off'],['surprised','Bonk with a surprised bat','Bonk and bounce, and the bat looks shocked as it flies off']]
@@ -613,7 +614,7 @@ const STEPS={
   'pickup.face':[['Catch','Soak in','See Soak in','pickup.B keys'],['Star eyes','Both eyes pop to stars, wiggle, then pop back','Avatar eye variant swap (Rive input or sprite swap). The lab draws it as an overlay','eyeSeconds, eyeInSeconds']],
   'hit.surprised':[['Hit','Everything in Bonk and bounce','See Bonk and bounce','hit.A keys'],['Hazard face','Wide eyes and open mouth while it bounces away','Second hazard sprite, swapped on hit. The lab draws it as an overlay','']],
   'hit.dizzy':[['Hit','Everything in Bonk and bounce','See Bonk and bounce','hit.A keys'],['Dizzy eyes','Swirl eyes spin for the whole daze, then pop back','Avatar eye variant (Rive input or sprite swap). The lab draws it as an overlay','dazeSeconds']],
-  'fall.spawn':[['Spawn','Light rays and glow behind the item, item pops in','Lottie one-shot + ScaleEffect easeOutBack','raysLottie, raysSize, popInSeconds, holdSeconds'],['Shadow','Ellipse on the bridge under the item; wider and darker as it nears','Small component updated from the item height','shadowMin/MaxWidth, shadowMin/MaxAlpha'],['Catch','Soak in','See Soak in','pickup.B keys']],
+  'fall.spawn':[['Spawn','Light rays and glow behind the item, item pops in','Lottie one-shot + ScaleEffect easeOutBack','raysLottie, raysSize, popInSeconds, holdSeconds'],['Catch','Soak in','See Soak in','pickup.B keys']],
   'fall.bubble':[['Bubble','Translucent bubble around the item, gentle wobble, slower fall','Circle component parented to the item, scale wobble in update()','bubbleRadius, bubbleBob, fallSpeed'],['Pop','Bubble bursts into droplets, then the normal pop catch','Lottie one-shot, then pickup','popLottie, popSize']],
   'fall.line':[['Pattern','Items spawn in a diagonal line, evenly spaced','Spawner pattern, no new animation','count, spacingX, staggerY'],['Each catch','Each catch pops with the twinkle','See Twinkle pop','pickup keys']],
   'fall.tell':[['Size','Hazard drawn slightly larger, no rotation','Component scale','hazardScale'],['Glow','Red glow behind the hazard pulses in brightness. The hazard itself does not scale','Circle with radial gradient, OpacityEffect sine','glowColor, glowRadius, glowHz, glowMin/MaxAlpha, glowCore'],['Ping ring','A red ring expands from the hazard and fades on each beat','Circle stroke: ScaleEffect + OpacityEffect, repeating','ringStartRadius, ringEndRadius, ringWidth, ringAlpha'],['Idle','Hazard keeps its gentle idle motion','See Bat idle','fall.wings keys']],
@@ -657,17 +658,19 @@ function devNotes(kind,opt){
 function fire(kind,opt){last=cur;cur={kind,opt};const v=viewMode==='full'?'full':'tall';if(VIEWS[v]!==VIEW)setView(v);reset();KINDS[kind][1][opt]();if(isFinite(endAt))endAt+=0.8;
   document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.k===kind+'.'+opt));
   const o=OPTS[kind].find(x=>x[0]===opt);const G_=GROUPS.find(x=>x.items.some(i=>i[0]===kind&&i[1]===opt));document.getElementById('nowName').textContent=tx((G_?G_.t:KINDS[kind][0])+' / '+o[1]);devNotes(kind,opt);}
+// Tabs follow the PRD, in PRD order. Everything not in the PRD lives under Future phase.
 const GROUPS=[
-  {id:'fall',t:'While falling',d:'What items and hazards do before they reach the player.',items:[['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell'],['fall','shape'],['fall','double'],['fall','siren']]},
-  {id:'pickup',t:'Sun drop pickup',d:'What happens when the player catches an item.',items:[['pickup','today'],['pickup','B'],['pickup','C'],['pickup','W']]},
+  {id:'warn',t:'Bat warning',d:'How a hazard warns the player before it reaches the bridge.',items:[['fall','shape'],['fall','double'],['fall','siren']]},
+  {id:'pickup',t:'Item pickup',d:'What happens when the player catches an item.',items:[['pickup','B'],['pickup','C'],['pickup','W']]},
   {id:'coins',t:'Coins',d:'What happens when the player catches a coin.',items:[['pickup','coin2'],['pickup','coinline']]},
-  {id:'hit',t:'Bat hit',d:'What happens when a hazard hits the player.',items:[['hit','today'],['hit','A'],['hit','B'],['hit','surprised']]},
-  {id:'big',t:'Power and finish',d:'The big moments.',items:[['big','starpower'],['big','finish']]}];
-let curGroup='fall';function showGroup(id){curGroup=id;if(id==='sound'){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));return renderLab();}const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
+  {id:'hit',t:'Bat spin out',d:'What happens when a hazard hits the player.',items:[['hit','B']]},
+  {id:'finish',t:'Round complete',d:'The celebration on the last catch of the round.',items:[['big','finish']]},
+  {id:'future',t:'Future phase',future:true,d:'Ideas that are not in the PRD yet, plus the current game for reference.',items:[['_','Ideas'],['fall','spawn'],['fall','bubble'],['fall','line'],['fall','wings'],['fall','tell','Bat warning, red glow'],['hit','A'],['hit','surprised'],['big','starpower'],['_','Current game, for reference'],['pickup','today','Today, item pickup'],['hit','today','Today, bat hit']]}];
+let curGroup='warn';function showGroup(id){curGroup=id;if(id==='sound'){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));return renderLab();}const G=GROUPS.find(x=>x.id===id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
   document.getElementById('pTitle').textContent=tx(G.t);document.getElementById('pBlurb').textContent=tx(G.d);const box=document.getElementById('pBody');box.innerHTML='';
-  G.items.forEach(([kind,opt])=>{const o=OPTS[kind].find(x=>x[0]===opt);if(!o||(opt==='surprised'&&T.id!=='w1r3'))return;const b=document.createElement('button');b.className='opt'+(opt==='today'?' today':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
-    b.innerHTML='<span><div class="t">'+tx(o[1])+'</div><div class="d">'+tx(o[2])+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
-function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
+  G.items.forEach(([kind,opt,label])=>{if(kind==='_'){const h=document.createElement('div');h.className='grp';h.textContent=opt;box.appendChild(h);return;}const o=OPTS[kind].find(x=>x[0]===opt);if(!o||(opt==='surprised'&&T.id!=='w1r3'))return;const b=document.createElement('button');b.className='opt'+(opt==='today'?' today':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
+    b.innerHTML='<span><div class="t">'+tx(label||o[1])+'</div><div class="d">'+tx(o[2])+'</div></span><span class="play">Play</span>';b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
+function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=tx(G.t);b.dataset.g=G.id;if(G.future)b.className='future';b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
 
 const rd=document.getElementById('reduced');rd.checked=MO.reduced;rd.onchange=()=>{MO.reduced=rd.checked;saveMo();if(cur)fire(cur.kind,cur.opt);};
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
