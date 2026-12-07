@@ -128,9 +128,11 @@ const CFG={
   big:{
     starpower:{seconds:4.0, hueSpeed:500, trailGhosts:9, trailEvery:0.03, sparkEvery:0.05, warnSeconds:1.0, glide:110, crystalSize:46, crystalHueSpeed:45, crystalLight:84, crystalMid:70, crystalDark:56,
                flashLottie:'lottie/cfo/cfo_pickup_pop.json', flashSize:340, hazardPopLottie:'lottie/cfo/cfo_pickup_pop.json', hazardPopSize:230},
-    finish:{hitStopSeconds:0.08, raysLottie:'lottie/cfo/cfo_finish_rays.json', raysSize:1000, zoom:1.12, zoomInSeconds:0.3, holdSeconds:1.0, zoomOutSeconds:0.4, shake:3,
-            bannerText:'Round complete!', bannerDelay:0.2, bannerInSeconds:0.3, bannerHoldSeconds:1.3,
-            confettiCount:70, confettiGravity:520, hopHeight:26, hopSeconds:0.34}
+    finish:{anticipationSeconds:0.16, crouchX:1.08, crouchY:0.9, zoomPullBack:0.985,
+            hitStopSeconds:0.08, raysLottie:'lottie/cfo/cfo_finish_rays.json', raysSize:1000, zoom:1.12, zoomInSeconds:0.35, holdSeconds:0.9, zoomOutSeconds:0.55, shake:3, shakeSeconds:0.22,
+            launchX:0.9, launchY:1.14, hopHeight:26, hopSeconds:0.34,
+            confettiCount:70, confettiDelay:0.14, confetti2Delay:0.48, confettiGravity:520,
+            bannerText:'Round complete!', bannerDelay:0.32, bannerFromScale:0.86, bannerRise:16, bannerInSeconds:0.42, bannerHoldSeconds:1.2, bannerOutSeconds:0.3}
   },
   coin3d:{thickness:7, edgeColor:'#E8A200', edgeLight:'#FFD75A'},
   hit:{
@@ -157,12 +159,14 @@ const CFG={
 function cubic(x1,y1,x2,y2){return function(x){if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const cx=3*x1*t*(1-t)*(1-t)+3*x2*t*t*(1-t)+t*t*t-x;const d=3*x1*(1-t)*(1-t)+6*(x2-x1)*t*(1-t)+3*(1-x2)*t*t;if(Math.abs(d)<1e-6)break;t-=cx/d;}return 3*y1*t*(1-t)*(1-t)+3*y2*t*t*(1-t)+t*t*t;};}
 const CURVES={linear:x=>x,easeOut:cubic(0,0,.58,1),easeIn:cubic(.42,0,1,1),easeInOut:cubic(.42,0,.58,1),
   easeOutCubic:cubic(.215,.61,.355,1),easeOutBack:cubic(.175,.885,.32,1.275),
+  strongOut:cubic(.23,1,.32,1),strongInOut:cubic(.77,0,.175,1),   // Flutter: Cubic(0.23,1,0.32,1) and Cubic(0.77,0,0.175,1)
   elasticOut:t=>{if(t<=0)return 0;if(t>=1)return 1;const p=.4,s=p/4;return Math.pow(2,-10*t)*Math.sin((t-s)*(2*Math.PI)/p)+1;}};
 
 /* ---------- Tiny effect engine (tween = Flame Effect, at = TimerComponent) ---------- */
 let speed=1,gt=0,freeze=0,tweens=[],timers=[],upd=[],S=null,last=null,cur=null,endAt=Infinity;
 function tw(o,k,to,d,c,delay){tweens.push({o,k,to,d:Math.max(d,1e-4),c:CURVES[c||'easeOut'],t0:gt+(delay||0),a:null});}
 function at(delay,fn){timers.push({t:gt+delay,fn});}
+function stopTweens(o,keys){tweens=tweens.filter(w=>!(w.o===o&&keys.includes(w.k)));}
 function step(dt){
   if(freeze>0){freeze-=dt;return;}
   gt+=dt;
@@ -187,7 +191,7 @@ function warnStyle(t){return warnCheck(t||T).glow>=CFG.fall.tell.minContrast?'gl
 let itemIx=0;
 /* ----- Sound Lab: the only place sounds are chosen. Nothing about sound lives in CFG. ----- */
 const SND=/*SND*/;
-const LABKEY='nlo-cfo-soundlab-v1',LAB={on:true,vol:0.8,rise:1,timerLead:1.5,pick:{}};
+const LABKEY='nlo-cfo-soundlab-v1',LAB={on:true,vol:0.8,rise:1,timerLead:1.5,finishGap:0.3,pick:{}};
 try{Object.assign(LAB,JSON.parse(localStorage.getItem(LABKEY)||'{}'));}catch(e){}
 SND.slots.forEach(s=>{if(!(LAB.pick[s.id]==='off'||s.opts.some(o=>o.id===LAB.pick[s.id])))LAB.pick[s.id]=s.default;});
 function saveLab(){try{localStorage.setItem(LABKEY,JSON.stringify(LAB));}catch(e){}}
@@ -197,10 +201,11 @@ function loadSound(id){if(BUF[id])return BUF[id];const ac=audio();if(!ac||!SND.d
 function stopSounds(){LIVE.forEach(s=>{try{s.stop();}catch(e){}});LIVE=[];}
 function playOpt(slot,optId,rate){const s=SND.slots.find(x=>x.id===slot),op=s&&s.opts.find(x=>x.id===optId),ac=audio();if(!op||!ac)return;
   Promise.all([loadSound(op.id),ac.state==='running'?0:ac.resume().catch(()=>0)]).then(([buf])=>{if(!buf)return;const src=ac.createBufferSource(),gn=ac.createGain();src.buffer=buf;src.playbackRate.value=rate||1;gn.gain.value=Math.min(4,op.gain)*LAB.vol;src.connect(gn);gn.connect(ac.destination);src.start();LIVE.push(src);src.onended=()=>{LIVE=LIVE.filter(x=>x!==src);};});}
+function sfxLen(slot,fallback){const id=LAB.pick[slot],s=SND.slots.find(x=>x.id===slot),op=s&&s.opts.find(x=>x.id===id);return LAB.on&&op&&op.dur?op.dur:fallback;}
 // Game code calls sfx('catch') and so on. Which file plays is decided only by the Sound Lab picks.
 function sfx(slot,o){if(!LAB.on||window.__hold)return;const id=LAB.pick[slot];if(!id||id==='off')return;playOpt(slot,id,o&&o.step?Math.pow(2,o.step*LAB.rise/12):1);}
 document.addEventListener('pointerdown',()=>{SND.slots.forEach(s=>{const id=LAB.pick[s.id];if(id&&id!=='off')loadSound(id);});},{once:true});
-const SOUND_OF={'pickup.B':['catch'],'pickup.C':['catch'],'pickup.W':['catch'],'pickup.coin':['coin'],'pickup.coin2':['coin'],'pickup.coinline':['coin'],'fall.spawn':['catch'],'fall.bubble':['bubble','catch'],'fall.line':['catch'],'big.starpower':['bubble','powerup','hazpop','timer'],'big.finish':['catch','finish','cheer'],'hit.A':['bonk'],'hit.B':['bonk'],'hit.surprised':['bonk']};
+const SOUND_OF={'pickup.B':['catch'],'pickup.C':['catch'],'pickup.W':['catch'],'pickup.coin':['coin'],'pickup.coin2':['coin'],'pickup.coinline':['coin'],'fall.spawn':['catch'],'fall.bubble':['bubble','catch'],'fall.line':['catch'],'big.starpower':['bubble','powerup','hazpop','timer'],'big.finish':['catch','finish'],'hit.A':['bonk'],'hit.B':['bonk'],'hit.surprised':['bonk']};
 const PIN={x:474,tip:691,w:102,h:117,top:574,ringY:625,ringR:47};
 const SLOTX=[375,486,597,707,819],SLOTY=H+50,PIPY=814,GROUND=706;
 
@@ -351,17 +356,34 @@ const BIG={
 
 
   finish(){const c=CFG.big.finish;
-    dropItem(0.2,true,it=>{catchSoak(it);at(0.3,()=>{S.front=true;sfx('finish');at(0.45,()=>sfx('cheer'));freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
-      tw(S.cam,'z',c.zoom,c.zoomInSeconds,'easeOutBack');tw(S.cam,'z',1,c.zoomOutSeconds,'easeInOut',c.holdSeconds);
-      S.shake={amp:c.shake,t0:gt,dur:0.3};
-      const B={text:c.bannerText,s:0,a:1,y:PIN.top-64};S.banner=B;tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'a',0,0.25,'easeIn',c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds);
-      const cols=['#FFD84A','#FF7FA8','#6C5CE0','#4CD48A','#5BD5F5','#FF9F3D','#FFFFFF'];
-      [0,0.35].forEach((d,w)=>at(d,()=>{for(let i=0;i<c.confettiCount/2;i++){const side=i%2?1:-1,a=-Math.PI/2+side*(0.15+rnd()*0.9),v=300+rnd()*320;S.confetti.push({x:px()+side*(20+rnd()*120),y:PIN.top-10-rnd()*70,vx:Math.cos(a)*v*0.7,vy:Math.sin(a)*v,r:rnd()*6.283,vr:(rnd()-0.5)*14,w:5+rnd()*6,h:3+rnd()*4,col:cols[(i+w)%7],a:1,t:0});}
-        }));
-      const p=S.pin,h=c.hopSeconds/2;for(let k=0;k<2;k++){tw(p,'dy',-c.hopHeight*(k===0?1.3:1),h,'easeOut',k*c.hopSeconds);tw(p,'dy',0,h,'easeIn',k*c.hopSeconds+h);at(k*c.hopSeconds+2*h,()=>squashPin(1.12,0.88,0.05,0.25));}
-      at(c.holdSeconds+c.zoomOutSeconds+0.3,()=>{S.front=false;});});});
+    // Beats, in order: catch sound plays out, anticipation crouch, burst, player launches, confetti, banner, settle.
+    const wait=CFG.pickup.B.soakSeconds+sfxLen('catch',0.45)+LAB.finishGap;
+    const cols=['#FFD84A','#FF7FA8','#6C5CE0','#4CD48A','#5BD5F5','#FF9F3D','#FFFFFF'];
+    const confetti=(n,w)=>{for(let j=0;j<3;j++)at(j*0.03,()=>{for(let i=0;i<n/3;i++){const side=i%2?1:-1,a=-Math.PI/2+side*(0.15+rnd()*0.9),v=300+rnd()*320;
+      S.confetti.push({x:px()+side*(20+rnd()*120),y:PIN.top-10-rnd()*70,vx:Math.cos(a)*v*0.7,vy:Math.sin(a)*v,r:rnd()*6.283,vr:(rnd()-0.5)*14,w:5+rnd()*6,h:3+rnd()*4,col:cols[(i+j+w)%7],a:1,t:0});}});};
+    dropItem(0.2,true,it=>{catchSoak(it);const p=S.pin;
+      // 1. Anticipation: the player crouches and the camera eases back a hair, so the burst has something to spring from.
+      at(Math.max(0,wait-c.anticipationSeconds),()=>{stopTweens(p,['sx','sy']);tw(p,'sx',c.crouchX,c.anticipationSeconds,'strongOut');tw(p,'sy',c.crouchY,c.anticipationSeconds,'strongOut');
+        tw(S.cam,'z',c.zoomPullBack,c.anticipationSeconds,'strongOut');});
+      at(wait,()=>{
+        // 2. Burst: one hit, everything that marks it lands on the same frame.
+        S.front=true;sfx('finish');freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.ringY,c.raysSize);
+        tw(S.cam,'z',c.zoom,c.zoomInSeconds,'strongOut');tw(S.cam,'z',1,c.zoomOutSeconds,'strongInOut',c.zoomInSeconds+c.holdSeconds);
+        S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};
+        // 3. Launch: stretch out of the crouch into the first hop, then a smaller second hop. Landings squash (follow-through).
+        tw(p,'sx',c.launchX,0.08,'strongOut');tw(p,'sy',c.launchY,0.08,'strongOut');tw(p,'sx',1,0.3,'easeOut',0.08);tw(p,'sy',1,0.3,'easeOut',0.08);
+        const h=c.hopSeconds/2;for(let k=0;k<2;k++){tw(p,'dy',-c.hopHeight*(k===0?1.3:1),h,'easeOut',k*c.hopSeconds);tw(p,'dy',0,h,'easeIn',k*c.hopSeconds+h);at(k*c.hopSeconds+2*h,()=>squashPin(1.12,0.88,0.05,0.25));}
+        // 4. Confetti in two uneven waves, each spread over a few frames instead of one.
+        at(c.confettiDelay,()=>confetti(c.confettiCount*0.6,0));at(c.confetti2Delay,()=>confetti(c.confettiCount*0.4,1));
+        // 5. Banner: rises and scales up from 0.86 (never from 0), fades in fast, lands with a small overshoot.
+        const B={text:c.bannerText,s:c.bannerFromScale,a:0,oy:c.bannerRise,y:PIN.top-64};S.banner=B;
+        tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'oy',0,c.bannerInSeconds,'strongOut',c.bannerDelay);tw(B,'a',1,0.18,'strongOut',c.bannerDelay);
+        // 6. Settle: banner drifts up and fades out (ease out, never ease in), camera eases back.
+        const out=c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds;
+        tw(B,'a',0,c.bannerOutSeconds,'strongOut',out);tw(B,'s',0.96,c.bannerOutSeconds,'strongOut',out);tw(B,'oy',-10,c.bannerOutSeconds,'strongOut',out);
+        at(Math.max(out+c.bannerOutSeconds,c.zoomInSeconds+c.holdSeconds+c.zoomOutSeconds)+0.1,()=>{S.front=false;});});});
     upd.push(d=>{S.confetti.forEach(q=>{q.t+=d;q.vy+=c.confettiGravity*d;q.vx*=(1-1.2*d);q.x+=q.vx*d;q.y+=q.vy*d;q.r+=q.vr*d;if(q.t>1.9)q.a=Math.max(0,q.a-d*2.2);});});
-    endAt=gt+3.6;}
+    endAt=gt+1.3+wait+c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds+c.bannerOutSeconds+0.3;}
 };
 upd=[];
 /* ----- hit ----- */
@@ -426,7 +448,7 @@ function drawConfetti(){
   S.confetti.forEach(q=>{g.save();g.globalAlpha=q.a;g.translate(q.x,q.y);g.rotate(q.r);g.scale(1,Math.cos(q.r*1.7));g.fillStyle=q.col;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);g.restore();});
 }
 function drawBanner(){const px=PIN.x+S.pin.dx;
-  if(S.banner){const b=S.banner;g.save();g.globalAlpha=Math.max(0,b.a);g.translate(px,b.y);g.scale(b.s,b.s);g.rotate(-0.03);g.font='700 36px Fredoka, system-ui, sans-serif';const tw_=g.measureText(b.text).width;g.fillStyle='#FC611F';g.beginPath();g.roundRect(-tw_/2-24,-31,tw_+48,62,31);g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.text,0,2);g.restore();}
+  if(S.banner){const b=S.banner;g.save();g.globalAlpha=Math.max(0,b.a);g.translate(px,b.y+(b.oy||0));g.scale(b.s,b.s);g.rotate(-0.03);g.font='700 36px Fredoka, system-ui, sans-serif';const tw_=g.measureText(b.text).width;g.fillStyle='#FC611F';g.beginPath();g.roundRect(-tw_/2-24,-31,tw_+48,62,31);g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.text,0,2);g.restore();}
 }
 
 /* ----- hazard, coin and crystal drawing ----- */
@@ -594,7 +616,7 @@ const STEPS={
   'fall.tellB':[['Glow','Left. Red glow and ping ring only','See Bat warning','fall.tell keys'],['High contrast','Right. Same timing, with a white edge on the glow and ring and a small badge. Passes the contrast check on every background in the lab','See Bat warning','keylineColor, keylineWidth, badgeSize, badgeBob']],
   'fall.wings':[['Wings','Wings lift and fold a little, a few times a second. Insects fold their wings quickly instead of lifting them','Wing layers as child SpriteComponents, RotateEffect about the shoulder, sine, infinite. The lab fakes it by folding strips of the flat sprite','flapHz, wingLift, wingFold, buzzHz, buzzFold'],['No wings','A hazard with no wings rocks gently side to side','RotateEffect, sine, infinite','rockAngle, rockHz'],['On a hit','Faster, bigger flap while it bounces away','Same effect with the hit values','hitFlapHz, hitWingLift']],
   'big.starpower':[['Crystal','A faceted crystal floats down in a bubble. It is one colour at a time in three tones, and that colour drifts slowly through the rainbow. A glint sweeps across it and a small star twinkles at the tip. Drawn in code in the lab; needs final art','Sprite with a hue ColorEffect, or a short looping Lottie','crystalSize, crystalHueSpeed, crystalLight, crystalMid, crystalDark'],['Power on','Bubble pops and the crystal is gone at once. Gold flash on the avatar, player squash','Lottie one-shot + ScaleEffect','flashLottie, flashSize'],['Rainbow ring','Avatar ring cycles through the same hues as the crystal, with a glow','Paint hue from game time on the ring stroke','hueSpeed, seconds'],['Trail','Fading ring ghosts follow the player','Ghost components at past positions','trailGhosts, trailEvery'],['Sparkles','Glints shed from the player','Flame ParticleSystemComponent','sparkEvery'],['Hazards','A hazard that touches the player pops into sparkles; no daze','Lottie one-shot + particles, RemoveEffect','hazardPopLottie, hazardPopSize'],['Ending','Ring flickers in the last second as a warning','Opacity toggled from time left','warnSeconds']],
-  'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Freeze and zoom','Short hit-stop, camera pushes in on the player, small shake, then eases back','Pause game time; camera zoom effect easeOutBack then easeInOut','hitStopSeconds, zoom, zoomInSeconds, holdSeconds, zoomOutSeconds, shake'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Banner','Banner scales in with a bounce, holds, fades','Flutter overlay widget, easeOutBack','bannerText, bannerInSeconds, bannerHoldSeconds'],['Confetti','Two staggered bursts of confetti','ConfettiComponent from the drag and drop kit, fired twice','confettiCount, confettiGravity'],['Happy hop','Player hops twice and settles','SequenceEffect of MoveEffect, then ScaleEffect','hopHeight, hopSeconds']],
+  'big.finish':[['Last catch','Soak in','See Soak in','pickup.B keys'],['Breath','The catch sound plays all the way through, then a short pause','Wait for the picked catch sound to end, plus the pause set in the Sound Lab','catch sound length + finishGap'],['Anticipation','Player crouches (wider and shorter) and the camera eases back a hair, just before the burst','ScaleEffect + camera zoom, Cubic(0.23,1,0.32,1)','anticipationSeconds, crouchX, crouchY, zoomPullBack'],['Burst','On one frame: short hit-stop, finish music, light burst, camera push-in, small shake','Pause game time; camera zoom Cubic(0.23,1,0.32,1) in, Cubic(0.77,0,0.175,1) back out after the hold','hitStopSeconds, zoom, zoomInSeconds, holdSeconds, zoomOutSeconds, shake, shakeSeconds'],['Light burst','Soft burst behind the player: centre flash, eight coloured beams that fade out toward their tips, two rings, a few twinkles','One Lottie, 1.1 seconds, drawn behind the player and banner (marker: start)','raysLottie, raysSize'],['Launch and hops','Player stretches up out of the crouch into a big hop, then a smaller hop; each landing squashes and settles','SequenceEffect: ScaleEffect stretch, MoveEffect up (easeOut) and down (easeIn, like gravity), ScaleEffect squash','launchX, launchY, hopHeight, hopSeconds'],['Confetti','Two uneven waves (60% then 40%), each spread over three frames 30 ms apart','ConfettiComponent from the drag and drop kit','confettiCount, confettiDelay, confetti2Delay, confettiGravity'],['Banner','Comes in after the burst: rises 16 px, scales from 0.86 with a small overshoot, fades in fast. Leaves by drifting up, shrinking to 0.96 and fading','Flutter overlay widget; scale easeOutBack, rise and fade Cubic(0.23,1,0.32,1). Never scale from 0, never fade out with easeIn','bannerDelay, bannerFromScale, bannerRise, bannerInSeconds, bannerHoldSeconds, bannerOutSeconds']],
   'pop.halo':[['Contact','Soft gold glow. A white comet arc laps a tilted ring once, a thinner yellow arc follows half a turn behind, three glowing glints pop where it passes','One Lottie one-shot, 0.7 s. Uses trim paths and radial gradient fills','popLottie, popSize'],['Everything else','Item pop, player squash and count popup as in Pop and praise','See Pop and praise','pickup keys']],
   'pop.twinkle':[['Contact','Five glowing glints appear one after another near the catch point, twinkle twice and drift upward. Nothing flies outward','One Lottie one-shot, 1 s. Radial gradient fills for the glow','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
   'pop.bloom':[['Contact','A gold glow blooms, a horizontal and a vertical flare snap out and collapse, a centre star turns, one thin ring','One Lottie one-shot, 0.43 s','popLottie, popSize'],['Everything else','As in Pop and praise','See Pop and praise','pickup keys']],
@@ -641,11 +663,12 @@ function renderLab(){document.getElementById('pTitle').textContent='Sound Lab';
   document.getElementById('pBlurb').textContent='The only place sounds are chosen. Tap a sound to hear it and use it. Picks are kept in this browser.';
   const box=document.getElementById('pBody');box.innerHTML='';
   const bar=document.createElement('div');bar.className='labbar';
-  bar.innerHTML='<label class="chk"><input type="checkbox" id="sOn"'+(LAB.on?' checked':'')+'> Sound on</label><label class="chk">Volume <input type="range" id="sVol" min="0" max="1" step="0.05" value="'+LAB.vol+'"></label><label class="chk">Rising notes on a streak <select id="sRise"><option value="0">Off</option><option value="1">1 semitone</option><option value="2">2 semitones</option></select></label><button class="mini" id="sReset">Reset picks</button><button class="mini" id="sCopy">Copy picks</button>';
+  bar.innerHTML='<label class="chk"><input type="checkbox" id="sOn"'+(LAB.on?' checked':'')+'> Sound on</label><label class="chk">Volume <input type="range" id="sVol" min="0" max="1" step="0.05" value="'+LAB.vol+'"></label><label class="chk">Rising notes on a streak <select id="sRise"><option value="0">Off</option><option value="1">1 semitone</option><option value="2">2 semitones</option></select></label><label class="chk">Pause before finish music <select id="sGap"><option value="0">None</option><option value="0.15">0.15 s</option><option value="0.3">0.3 s</option><option value="0.5">0.5 s</option><option value="0.75">0.75 s</option></select></label><button class="mini" id="sReset">Reset picks</button><button class="mini" id="sCopy">Copy picks</button>';
   box.appendChild(bar);
   bar.querySelector('#sOn').onchange=e=>{LAB.on=e.target.checked;if(!LAB.on)stopSounds();saveLab();};
   bar.querySelector('#sVol').oninput=e=>{LAB.vol=+e.target.value;saveLab();};
   const rs=bar.querySelector('#sRise');rs.value=String(LAB.rise);rs.onchange=e=>{LAB.rise=+e.target.value;saveLab();};
+  const sg=bar.querySelector('#sGap');sg.value=String(LAB.finishGap);sg.onchange=e=>{LAB.finishGap=+e.target.value;saveLab();};
   bar.querySelector('#sReset').onclick=()=>{SND.slots.forEach(s=>LAB.pick[s.id]=s.default);saveLab();renderLab();};
   bar.querySelector('#sCopy').onclick=e=>{const o={};SND.slots.forEach(s=>{const op=s.opts.find(x=>x.id===LAB.pick[s.id]);o[s.id]=op?op.file:null;});const txt=JSON.stringify(o,null,2);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{e.target.textContent='Copied';},()=>{e.target.textContent='Could not copy';});};
   SND.slots.forEach(s=>{const h=document.createElement('div');h.className='slot';h.innerHTML='<div class="t">'+tx(s.t)+'</div><div class="d">'+tx(s.d)+'</div>';box.appendChild(h);

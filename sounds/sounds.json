@@ -12,7 +12,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -3.7,
-    "id": "cfo-catch-fourth"
+    "id": "cfo-catch-fourth",
+    "dur": 0.4
    },
    {
     "file": "cfo-catch-marimba-1.mp3",
@@ -22,157 +23,118 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -2.9,
-    "id": "cfo-catch-marimba-1"
+    "id": "cfo-catch-marimba-1",
+    "dur": 0.41
    },
    {
-    "file": "cfo-catch-marimba-2.mp3",
-    "label": "Warm marimba fourth B",
+    "file": "cfo-catch-x-fd1.mp3",
+    "label": "Ding fourth + shimmer A",
     "source": "New take (ElevenLabs)",
-    "desc": "Two cozy wooden marimba notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.6,
-    "peak": -2.4,
-    "id": "cfo-catch-marimba-2"
-   },
-   {
-    "file": "cfo-catch-marimba-3.mp3",
-    "label": "Warm marimba fourth C",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "desc": "A coin ding, a higher ding, then a sparkly shimmer that rises up.",
     "gain": 1,
     "lufs": -16.5,
-    "peak": -3.9,
-    "id": "cfo-catch-marimba-3"
+    "peak": -4.8,
+    "id": "cfo-catch-x-fd1",
+    "dur": 0.64
    },
    {
-    "file": "cfo-catch-marimba-4.mp3",
-    "label": "Warm marimba fourth D",
+    "file": "cfo-catch-x-fd2.mp3",
+    "label": "Ding fourth + shimmer B",
     "source": "New take (ElevenLabs)",
-    "desc": "Two cozy wooden marimba notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.6,
-    "peak": -2.5,
-    "id": "cfo-catch-marimba-4"
-   },
-   {
-    "file": "cfo-catch-magic-1.mp3",
-    "label": "Magic sparkle A",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two bright celesta notes with a tiny twinkle after.",
-    "gain": 1,
-    "lufs": -16.7,
-    "peak": -1.4,
-    "id": "cfo-catch-magic-1"
-   },
-   {
-    "file": "cfo-catch-magic-2.mp3",
-    "label": "Magic sparkle B",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "desc": "A coin ding, a higher ding, then a sparkly shimmer that rises up.",
     "gain": 1,
     "lufs": -16.9,
     "peak": -1.8,
-    "id": "cfo-catch-magic-2"
+    "id": "cfo-catch-x-fd2",
+    "dur": 0.53
    },
    {
-    "file": "cfo-catch-magic-3.mp3",
-    "label": "Magic sparkle C",
+    "file": "cfo-catch-x-bell1.mp3",
+    "label": "Bell chord climb A",
     "source": "New take (ElevenLabs)",
-    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "desc": "Three quick bell notes climbing up to a high twinkly chime.",
     "gain": 1,
-    "lufs": -17.3,
-    "peak": -1.8,
-    "id": "cfo-catch-magic-3"
+    "lufs": -16.6,
+    "peak": -1.6,
+    "id": "cfo-catch-x-bell1",
+    "dur": 0.6
    },
    {
-    "file": "cfo-catch-magic-4.mp3",
-    "label": "Magic sparkle D",
+    "file": "cfo-catch-x-bell2.mp3",
+    "label": "Bell chord climb B",
     "source": "New take (ElevenLabs)",
-    "desc": "Two bright celesta notes with a tiny twinkle after.",
+    "desc": "Three quick bell notes climbing up to a high twinkly chime.",
     "gain": 1,
     "lufs": -16.7,
-    "peak": -1.8,
-    "id": "cfo-catch-magic-4"
-   },
-   {
-    "file": "cfo-catch-bounce-1.mp3",
-    "label": "Bouncy glide A",
-    "source": "New take (ElevenLabs)",
-    "desc": "A springy rising bloop that lands on a happy chime.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -4.7,
-    "id": "cfo-catch-bounce-1"
-   },
-   {
-    "file": "cfo-catch-bounce-2.mp3",
-    "label": "Bouncy glide B",
-    "source": "New take (ElevenLabs)",
-    "desc": "A springy rising bloop that lands on a happy chime.",
-    "gain": 1,
-    "lufs": -17.2,
-    "peak": -2.5,
-    "id": "cfo-catch-bounce-2"
-   },
-   {
-    "file": "cfo-catch-bounce-3.mp3",
-    "label": "Bouncy glide C",
-    "source": "New take (ElevenLabs)",
-    "desc": "A springy rising bloop that lands on a happy chime.",
-    "gain": 1,
-    "lufs": -17.0,
-    "peak": -2.4,
-    "id": "cfo-catch-bounce-3"
-   },
-   {
-    "file": "cfo-catch-bounce-4.mp3",
-    "label": "Bouncy glide D",
-    "source": "New take (ElevenLabs)",
-    "desc": "A springy rising bloop that lands on a happy chime.",
-    "gain": 1,
-    "lufs": -17.2,
-    "peak": -2.5,
-    "id": "cfo-catch-bounce-4"
-   },
-   {
-    "file": "cfo-catch-chip-1.mp3",
-    "label": "8-bit fourth A",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two crisp retro game notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -4.9,
-    "id": "cfo-catch-chip-1"
-   },
-   {
-    "file": "cfo-catch-chip-2.mp3",
-    "label": "8-bit fourth B",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two crisp retro game notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -2.6,
-    "id": "cfo-catch-chip-2"
-   },
-   {
-    "file": "cfo-catch-chip-3.mp3",
-    "label": "8-bit fourth C",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two crisp retro game notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -3.3,
-    "id": "cfo-catch-chip-3"
-   },
-   {
-    "file": "cfo-catch-chip-4.mp3",
-    "label": "8-bit fourth D",
-    "source": "New take (ElevenLabs)",
-    "desc": "Two crisp retro game notes a fourth apart.",
-    "gain": 1,
-    "lufs": -16.5,
     "peak": -4.3,
-    "id": "cfo-catch-chip-4"
+    "id": "cfo-catch-x-bell2",
+    "dur": 0.63
+   },
+   {
+    "file": "cfo-catch-x-mar1.mp3",
+    "label": "Marimba fourth + glock run A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two warm marimba notes, then a quick glockenspiel run and a soft sparkle.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.5,
+    "id": "cfo-catch-x-mar1",
+    "dur": 0.74
+   },
+   {
+    "file": "cfo-catch-x-mar2.mp3",
+    "label": "Marimba fourth + glock run B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two warm marimba notes, then a quick glockenspiel run and a soft sparkle.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.5,
+    "id": "cfo-catch-x-mar2",
+    "dur": 0.59
+   },
+   {
+    "file": "cfo-catch-x-pop1.mp3",
+    "label": "Pop + ding + glitter A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A punchy pop, a two note bell ding, then a magic glitter swirl.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.4,
+    "id": "cfo-catch-x-pop1",
+    "dur": 0.56
+   },
+   {
+    "file": "cfo-catch-x-pop2.mp3",
+    "label": "Pop + ding + glitter B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A punchy pop, a two note bell ding, then a magic glitter swirl.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.9,
+    "id": "cfo-catch-x-pop2",
+    "dur": 0.59
+   },
+   {
+    "file": "cfo-catch-x-harp1.mp3",
+    "label": "Harp sweep + chimes A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A rising harp sweep into two chimes and a sparkle.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.4,
+    "id": "cfo-catch-x-harp1",
+    "dur": 0.8
+   },
+   {
+    "file": "cfo-catch-x-harp2.mp3",
+    "label": "Harp sweep + chimes B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A rising harp sweep into two chimes and a sparkle.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.7,
+    "id": "cfo-catch-x-harp2",
+    "dur": 0.82
    }
   ],
   "default": "cfo-catch-fourth"
@@ -190,7 +152,8 @@
     "gain": 1,
     "lufs": -16.6,
     "peak": -2.3,
-    "id": "coin-F-marimba-3-note-a"
+    "id": "coin-F-marimba-3-note-a",
+    "dur": 0.41
    },
    {
     "file": "coin-F-marimba-3-note-b.mp3",
@@ -200,7 +163,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -2.9,
-    "id": "coin-F-marimba-3-note-b"
+    "id": "coin-F-marimba-3-note-b",
+    "dur": 0.5
    },
    {
     "file": "coin-M-major-arpeggio-a.mp3",
@@ -210,7 +174,8 @@
     "gain": 1,
     "lufs": -16.9,
     "peak": -2.0,
-    "id": "coin-M-major-arpeggio-a"
+    "id": "coin-M-major-arpeggio-a",
+    "dur": 0.47
    },
    {
     "file": "coin-M-major-arpeggio-b.mp3",
@@ -220,7 +185,8 @@
     "gain": 1,
     "lufs": -16.7,
     "peak": -1.6,
-    "id": "coin-M-major-arpeggio-b"
+    "id": "coin-M-major-arpeggio-b",
+    "dur": 0.31
    },
    {
     "file": "coin-L-fast-fourth-a.mp3",
@@ -230,7 +196,8 @@
     "gain": 1,
     "lufs": -16.7,
     "peak": -1.9,
-    "id": "coin-L-fast-fourth-a"
+    "id": "coin-L-fast-fourth-a",
+    "dur": 0.33
    },
    {
     "file": "coin-C-two-note-rise-a.mp3",
@@ -240,7 +207,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -2.6,
-    "id": "coin-C-two-note-rise-a"
+    "id": "coin-C-two-note-rise-a",
+    "dur": 0.44
    },
    {
     "file": "coin-I-marimba-sparkle-b.mp3",
@@ -250,7 +218,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -2.7,
-    "id": "coin-I-marimba-sparkle-b"
+    "id": "coin-I-marimba-sparkle-b",
+    "dur": 0.52
    }
   ],
   "default": "coin-F-marimba-3-note-a"
@@ -268,7 +237,8 @@
     "gain": 1,
     "lufs": -17.6,
     "peak": -2.4,
-    "id": "cfo-bonk-A"
+    "id": "cfo-bonk-A",
+    "dur": 0.24
    },
    {
     "file": "cfo-bonk-B.mp3",
@@ -278,7 +248,8 @@
     "gain": 1,
     "lufs": -19.9,
     "peak": -2.3,
-    "id": "cfo-bonk-B"
+    "id": "cfo-bonk-B",
+    "dur": 0.8
    }
   ],
   "default": "cfo-bonk-A"
@@ -296,7 +267,8 @@
     "gain": 1,
     "lufs": -17.9,
     "peak": -2.3,
-    "id": "ui-tap-B-bubble-pop-b"
+    "id": "ui-tap-B-bubble-pop-b",
+    "dur": 0.48
    },
    {
     "file": "npc-pop-A-bubble-boing-a.mp3",
@@ -306,7 +278,8 @@
     "gain": 1,
     "lufs": -16.8,
     "peak": -2.5,
-    "id": "npc-pop-A-bubble-boing-a"
+    "id": "npc-pop-A-bubble-boing-a",
+    "dur": 0.22
    },
    {
     "file": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp.mp3",
@@ -316,7 +289,8 @@
     "gain": 1,
     "lufs": -20.9,
     "peak": -2.4,
-    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
+    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp",
+    "dur": 0.26
    }
   ],
   "default": "ui-tap-B-bubble-pop-b"
@@ -334,7 +308,8 @@
     "gain": 1,
     "lufs": -16.6,
     "peak": -2.4,
-    "id": "cfo-powerup-A"
+    "id": "cfo-powerup-A",
+    "dur": 0.81
    },
    {
     "file": "cfo-powerup-B.mp3",
@@ -344,7 +319,8 @@
     "gain": 1,
     "lufs": -16.6,
     "peak": -2.4,
-    "id": "cfo-powerup-B"
+    "id": "cfo-powerup-B",
+    "dur": 0.97
    },
    {
     "file": "dndlab-dnd-powerup-b.mp3",
@@ -354,7 +330,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -3.4,
-    "id": "dndlab-dnd-powerup-b"
+    "id": "dndlab-dnd-powerup-b",
+    "dur": 1.11
    },
    {
     "file": "dndlab-sfx-ignite-AYvYlBhGqnfaITM4ZDMi.mp3",
@@ -364,7 +341,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -3.6,
-    "id": "dndlab-sfx-ignite-AYvYlBhGqnfaITM4ZDMi"
+    "id": "dndlab-sfx-ignite-AYvYlBhGqnfaITM4ZDMi",
+    "dur": 1.32
    }
   ],
   "default": "cfo-powerup-A"
@@ -382,7 +360,8 @@
     "gain": 1,
     "lufs": -17.1,
     "peak": -2.2,
-    "id": "cfo-timer-A"
+    "id": "cfo-timer-A",
+    "dur": 1.81
    },
    {
     "file": "cfo-timer-B.mp3",
@@ -392,7 +371,8 @@
     "gain": 1,
     "lufs": -20.6,
     "peak": -1.8,
-    "id": "cfo-timer-B"
+    "id": "cfo-timer-B",
+    "dur": 1.74
    }
   ],
   "default": "cfo-timer-A"
@@ -410,7 +390,8 @@
     "gain": 1,
     "lufs": -20.9,
     "peak": -2.4,
-    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
+    "id": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp",
+    "dur": 0.26
    },
    {
     "file": "chest-burst-A-wooden-pop-a.mp3",
@@ -420,7 +401,8 @@
     "gain": 1,
     "lufs": -18.3,
     "peak": -2.2,
-    "id": "chest-burst-A-wooden-pop-a"
+    "id": "chest-burst-A-wooden-pop-a",
+    "dur": 0.32
    },
    {
     "file": "npc-pop-C-rubber-squeak-a.mp3",
@@ -430,7 +412,8 @@
     "gain": 1,
     "lufs": -18.4,
     "peak": -2.1,
-    "id": "npc-pop-C-rubber-squeak-a"
+    "id": "npc-pop-C-rubber-squeak-a",
+    "dur": 0.23
    }
   ],
   "default": "dndlab-sfx-poof-aXmCuqhSzJ7yrICgmWWp"
@@ -448,7 +431,8 @@
     "gain": 1,
     "lufs": -16.5,
     "peak": -3.2,
-    "id": "victory-B-4s-bouncy-fanfare-a"
+    "id": "victory-B-4s-bouncy-fanfare-a",
+    "dur": 2.71
    },
    {
     "file": "victory-F-4s-bouncy-fanfare-2-a.mp3",
@@ -458,7 +442,8 @@
     "gain": 1,
     "lufs": -16.7,
     "peak": -2.8,
-    "id": "victory-F-4s-bouncy-fanfare-2-a"
+    "id": "victory-F-4s-bouncy-fanfare-2-a",
+    "dur": 2.38
    },
    {
     "file": "victory-REF-celebration-original.mp3",
@@ -468,37 +453,10 @@
     "gain": 1,
     "lufs": -16.7,
     "peak": -2.3,
-    "id": "victory-REF-celebration-original"
+    "id": "victory-REF-celebration-original",
+    "dur": 2.11
    }
   ],
   "default": "victory-B-4s-bouncy-fanfare-a"
- },
- {
-  "id": "cheer",
-  "t": "Nova cheer",
-  "d": "Plays just after the round complete jingle starts.",
-  "opts": [
-   {
-    "file": "cfo-nova-cheer-A.mp3",
-    "label": "Option A",
-    "source": "Sound Library, CFO",
-    "desc": "A cute little robot buddy cheering: a happy rising woo-hoo made of soft warm beeps and a bubbly trill, friendly like Astro Bot.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -6.7,
-    "id": "cfo-nova-cheer-A"
-   },
-   {
-    "file": "cfo-nova-cheer-B.mp3",
-    "label": "Option B",
-    "source": "Sound Library, CFO",
-    "desc": "A small friendly creature cheering: a joyful little squeal of delight with one soft clap.",
-    "gain": 1,
-    "lufs": -16.5,
-    "peak": -9.7,
-    "id": "cfo-nova-cheer-B"
-   }
-  ],
-  "default": "off"
  }
 ]
