@@ -1,0 +1,254 @@
+[
+ {
+  "id": "catch",
+  "t": "Item catch",
+  "d": "Plays when the player collects an item. Word pop and float up both use it.",
+  "opts": [
+   {
+    "file": "cfo-catch-fourth.mp3",
+    "label": "Mario style fourth",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two bright notes a fourth apart, the second over the first ring, like the Mario coin.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.7,
+    "id": "cfo-catch-fourth",
+    "dur": 0.4
+   },
+   {
+    "file": "cfo-catch-marimba-1.mp3",
+    "label": "Warm marimba fourth A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two cozy wooden marimba notes a fourth apart.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.9,
+    "id": "cfo-catch-marimba-1",
+    "dur": 0.41
+   },
+   {
+    "file": "cfo-catch-x-fd1.mp3",
+    "label": "Ding fourth + shimmer A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A coin ding, a higher ding, then a sparkly shimmer that rises up.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -4.8,
+    "id": "cfo-catch-x-fd1",
+    "dur": 0.64
+   },
+   {
+    "file": "cfo-catch-x-fd2.mp3",
+    "label": "Ding fourth + shimmer B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A coin ding, a higher ding, then a sparkly shimmer that rises up.",
+    "gain": 1,
+    "lufs": -16.9,
+    "peak": -1.8,
+    "id": "cfo-catch-x-fd2",
+    "dur": 0.53
+   },
+   {
+    "file": "cfo-catch-x-bell1.mp3",
+    "label": "Bell chord climb A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Three quick bell notes climbing up to a high twinkly chime.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -1.6,
+    "id": "cfo-catch-x-bell1",
+    "dur": 0.6
+   },
+   {
+    "file": "cfo-catch-x-bell2.mp3",
+    "label": "Bell chord climb B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Three quick bell notes climbing up to a high twinkly chime.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -4.3,
+    "id": "cfo-catch-x-bell2",
+    "dur": 0.63
+   },
+   {
+    "file": "cfo-catch-x-mar1.mp3",
+    "label": "Marimba fourth + glock run A",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two warm marimba notes, then a quick glockenspiel run and a soft sparkle.",
+    "gain": 1,
+    "lufs": -16.6,
+    "peak": -2.5,
+    "id": "cfo-catch-x-mar1",
+    "dur": 0.74
+   },
+   {
+    "file": "cfo-catch-x-mar2.mp3",
+    "label": "Marimba fourth + glock run B",
+    "source": "New take (ElevenLabs)",
+    "desc": "Two warm marimba notes, then a quick glockenspiel run and a soft sparkle.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.5,
+    "id": "cfo-catch-x-mar2",
+    "dur": 0.59
+   },
+   {
+    "file": "cfo-catch-x-pop1.mp3",
+    "label": "Pop + ding + glitter A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A punchy pop, a two note bell ding, then a magic glitter swirl.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.4,
+    "id": "cfo-catch-x-pop1",
+    "dur": 0.56
+   },
+   {
+    "file": "cfo-catch-x-pop2.mp3",
+    "label": "Pop + ding + glitter B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A punchy pop, a two note bell ding, then a magic glitter swirl.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -1.9,
+    "id": "cfo-catch-x-pop2",
+    "dur": 0.59
+   },
+   {
+    "file": "cfo-catch-x-harp1.mp3",
+    "label": "Harp sweep + chimes A",
+    "source": "New take (ElevenLabs)",
+    "desc": "A rising harp sweep into two chimes and a sparkle.",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.4,
+    "id": "cfo-catch-x-harp1",
+    "dur": 0.8
+   },
+   {
+    "file": "cfo-catch-x-harp2.mp3",
+    "label": "Harp sweep + chimes B",
+    "source": "New take (ElevenLabs)",
+    "desc": "A rising harp sweep into two chimes and a sparkle.",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -2.7,
+    "id": "cfo-catch-x-harp2",
+    "dur": 0.82
+   }
+  ],
+  "default": "cfo-catch-fourth"
+ },
+ {
+  "id": "bonk",
+  "t": "Hazard hit",
+  "d": "Plays on the player when an obstacle hits them.",
+  "opts": [
+   {
+    "file": "cfo-bonk-A.mp3",
+    "label": "cfo-bonk-A",
+    "source": "Sound Library, Runner",
+    "desc": "",
+    "gain": 1,
+    "lufs": -17.6,
+    "peak": -2.4,
+    "id": "cfo-bonk-A",
+    "dur": 0.24
+   },
+   {
+    "file": "cfo-bonk-B.mp3",
+    "label": "cfo-bonk-B",
+    "source": "Sound Library, Runner",
+    "desc": "",
+    "gain": 1,
+    "lufs": -19.9,
+    "peak": -2.3,
+    "id": "cfo-bonk-B",
+    "dur": 0.8
+   }
+  ],
+  "default": "cfo-bonk-A"
+ },
+ {
+  "id": "obstacle",
+  "t": "Obstacle reacts",
+  "d": "Plays on the obstacle a beat after the bonk, with its squish or wobble.",
+  "default": "npc-pop-C-rubber-squeak-a",
+  "opts": [
+   {
+    "file": "npc-pop-C-rubber-squeak-a.mp3",
+    "label": "Rubber squeak",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -18.4,
+    "peak": -2.1,
+    "id": "npc-pop-C-rubber-squeak-a",
+    "dur": 0.23
+   },
+   {
+    "file": "npc-pop-A-bubble-boing-a.mp3",
+    "label": "Bubble boing",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.8,
+    "peak": -2.5,
+    "id": "npc-pop-A-bubble-boing-a",
+    "dur": 0.22
+   },
+   {
+    "file": "chest-burst-A-wooden-pop-a.mp3",
+    "label": "Wooden pop",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -18.3,
+    "peak": -2.2,
+    "id": "chest-burst-A-wooden-pop-a",
+    "dur": 0.32
+   }
+  ]
+ },
+ {
+  "id": "finish",
+  "t": "Round complete",
+  "d": "Plays when the player crosses the finish line.",
+  "opts": [
+   {
+    "file": "victory-B-4s-bouncy-fanfare-a.mp3",
+    "label": "Bouncy fanfare",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.5,
+    "peak": -3.2,
+    "id": "victory-B-4s-bouncy-fanfare-a",
+    "dur": 2.71
+   },
+   {
+    "file": "victory-F-4s-bouncy-fanfare-2-a.mp3",
+    "label": "Bouncy fanfare 2",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.8,
+    "id": "victory-F-4s-bouncy-fanfare-2-a",
+    "dur": 2.38
+   },
+   {
+    "file": "victory-REF-celebration-original.mp3",
+    "label": "Celebration (reference)",
+    "source": "Sound Library, Aerial",
+    "desc": "",
+    "gain": 1,
+    "lufs": -16.7,
+    "peak": -2.3,
+    "id": "victory-REF-celebration-original",
+    "dur": 2.11
+   }
+  ],
+  "default": "victory-B-4s-bouncy-fanfare-a"
+ }
+]

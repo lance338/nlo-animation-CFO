@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner Animation Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#241d4f;--mut:#6b668c;--line:#e4e1f2;--card:#fff;--bg:#f4f2fb;--acc:#FC611F;--pur:#6C5CE0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;font-weight:500}
+  .wrap{max-width:1600px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);gap:18px;align-items:start}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}}
+  h1{font-size:22px;margin:0 0 2px;font-weight:700}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+  #stage{position:relative;width:min(100%,calc((100vh - 200px) * 1.4317));margin:0 auto;aspect-ratio:1194/834;border-radius:18px;overflow:hidden;background:#2b3a2e;box-shadow:0 8px 30px rgba(36,29,79,.18)}
+  #cv,#cv2{position:absolute;inset:0;width:100%;height:100%;display:block}#cv2{pointer-events:none}
+  #fx{position:absolute;inset:0;pointer-events:none}
+  #fx>div{position:absolute}
+  .now{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;color:var(--mut);gap:10px;flex-wrap:wrap}
+  .now b{color:var(--ink)}
+  .seg{display:inline-flex;background:#e9e6f6;border-radius:999px;padding:3px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  label.chk{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  label.chk.off{opacity:.45;cursor:default}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 2px;font-weight:700}
+  .card p{margin:0 0 10px;color:var(--mut);font-size:13px}
+  .opt{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;background:#fff;width:100%;text-align:left;font:inherit;color:inherit}
+  .opt:hover{border-color:#c9c3ea}
+  .opt.on{border-color:var(--pur);box-shadow:0 0 0 2px rgba(108,92,224,.18)}
+  .opt.dis{opacity:.5;cursor:default}
+  .opt .t{font-weight:600;font-size:15px}
+  .opt .d{font-size:12.5px;color:var(--mut);margin-top:1px}
+  .opt .play{background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px}
+  .opt.dis .play{background:#8b87a8}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tabs button.snd{border-color:var(--pur);color:var(--pur)}.tabs button.snd.on{background:var(--pur);color:#fff}
+  .labbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:8px 0 4px}.labbar select{font:inherit;font-size:13px}
+  .mini{border:1px solid var(--line);background:#fff;font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .slot{margin-top:16px}.slot .t{font-weight:700;font-size:15px}.slot .d{font-size:12.5px;color:var(--mut)}
+  #tpl button.on{background:var(--acc);border-color:var(--acc)}
+  .tabs button{border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:var(--mut)}
+  .tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .tabs button.future{border-style:dashed}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  summary{cursor:pointer;font-weight:700;font-size:15px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px;font-family:system-ui,sans-serif;font-weight:400}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600}
+  pre{background:#1f1a3d;color:#e9e6ff;padding:12px;border-radius:10px;font-size:12px;overflow:auto;margin:10px 0 0}
+  .note{font-size:12.5px;color:var(--mut);font-family:system-ui,sans-serif;font-weight:400;margin-top:10px;line-height:1.45}
+  code{background:#efedf9;border-radius:5px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Runner Animation Lab</h1>
+    <p class="sub" id="sub"></p>
+    <div class="tabs" id="tpl"></div>
+    <div id="stage"><canvas id="cv"></canvas><div id="fx"></div><canvas id="cv2"></canvas></div>
+    <div class="now">
+      <span>Showing: <b id="nowName">nothing yet</b></span>
+      <span style="display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label class="chk"><input type="checkbox" id="loop" checked> Loop</label>
+        <label class="chk" id="bgAnimWrap"><input type="checkbox" id="bgAnim"> Animated background</label>
+        <span class="seg" id="speed"><button data-s="1" class="on">1x</button><button data-s="0.5">0.5x</button><button data-s="0.25">0.25x</button></span>
+        <span class="seg" id="itemPick"></span>
+      </span>
+    </div>
+  </div>
+  <div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card"><h2 id="pTitle"></h2><p id="pBlurb"></p><div id="pBody"></div></div>
+    <details id="dev"><summary>For the developer</summary><div id="devBody"><div class="note">Fire an animation to see its build notes.</div></div></details>
+  </div>
+</div>
+<script>/*LOTTIE_LIB*/</script>
+<script>
+const ART=/*ART*/;
+const LOTTIES=/*LOTTIES*/;
+const W=1194,H=834;
+const VIEW={x:0,y:0,w:W,h:H};
+
+/* ---------- Config: the single source of truth for every number. ----------
+   Keys are written the way they would sit in game_specific.animation.
+   Distances are design units = Figma px on the 1194 x 834 game frame. Depth (z) is in the prototype's world units. */
+const CFG={
+  run:{speed:550, near:420, vanishY:77.7, roadTopY:146, playerY:710, roadHalf:0.846, laneInner:0.304, laneInnerVanishY:63.5,
+       spawnFadeSeconds:0.35, artScale:1, laneSwitchSeconds:0.28, bobHeight:9, bobHz:0.9, shadowBreath:0.14},
+  glow:{
+    halo:{color:'#FFF3A0', radius:135, alpha:0.55, period:3.4, sparkleSize:28, sparkleSeconds:0.5, sparkleGap:0.18, sparkleColor:'#FFF6C8'}
+  },
+  collect:{
+    words:{popLottie:'lottie/runner/cfo_pop_twinkle.json', popSize:440, itemPopScale:1.18, itemPopSeconds:0.05, vanishSeconds:0.12,
+           playerSquashX:1.1, playerSquashY:0.9, playerSquashSeconds:0.07, playerSettleSeconds:0.4,
+           praise:['Good!','Great!','Super!'], popupRise:44, popupInSeconds:0.18, popupHoldSeconds:0.45, popupOutSeconds:0.2,
+           popupSizes:[34,42,52], popupColors:['#FFFFFF','#FFE45C','#FFB020']},
+    float:{popLottie:'lottie/runner/cfo_pop_twinkle.json', popSize:440, riseHeight:130, riseSeconds:0.6, endScale:1.12, fadeDelay:0.2, fadeSeconds:0.4, shadowFadeSeconds:0.15,
+           playerSquashX:1.1, playerSquashY:0.9, playerSquashSeconds:0.07, playerSettleSeconds:0.4}
+  },
+  hit:{hitStopSeconds:0.06, bonkLottie:'lottie/runner/cfo_bonk.json', bonkSize:380, shake:6, shakeSeconds:0.25,
+       playerSquashX:1.18, playerSquashY:0.8, playerSquashSeconds:0.07, playerSettleSeconds:0.5,
+       slowTo:0.35, recoverRate:1.7, invulnerableSeconds:0.75, obstacleSoundDelay:0.08,
+       starOrbitX:62, starOrbitY:16, starSpin:5, starPopTimes:[0.67,1.33,2.0], dazeSeconds:2.0, blinkLow:0.6, blinkPeriod:0.3,
+       readyHopScaleY:1.1, readyHopSeconds:0.3},
+  obstacle:{
+    squish:{squashX:1.14, squashY:0.8, inSeconds:0.07, settleSeconds:0.55, flashSeconds:0.25, dimTo:0.5, dimDelay:0, dimSeconds:0.15}
+  },
+  finish:{anticipationSeconds:0.16, crouchX:1.08, crouchY:0.9, stopSeconds:0.9,
+          hitStopSeconds:0.08, raysLottie:'lottie/runner/cfo_finish_rays.json', raysSize:1100, shake:3, shakeSeconds:0.22,
+          cameraDelay:0.12, cameraZoom:1.08, cameraInSeconds:0.6, cameraOutSeconds:0.6,
+          launchX:0.9, launchY:1.14, hopHeight:34, hopSeconds:0.34,
+          confettiCount:90, confettiDelay:0.14, confetti2Delay:0.48, confettiGravity:620,
+          bannerText:'Round complete!', bannerDelay:0.32, bannerFromScale:0.86, bannerRise:16, bannerInSeconds:0.42, bannerHoldSeconds:1.2, bannerOutSeconds:0.3},
+  bg:{
+    w5:{streakSpeed:55, streakLoop:240, streakAlpha:0.6, streakColor:'#BED9DA', streakWidth:5,
+        fireflyCount:14, fireflyColor:'#F6FFA8', fireflyCore:2.4, fireflyGlow:15, fireflyMaxAlpha:0.75, fireflyMinPeriod:2.6, fireflyMaxPeriod:4.6, driftX:7, driftY:5, driftHz:0.09},
+    w3:{schoolSpeed:14, shoalDrift:3, shoalDriftHz:0.07, fishJitterX:2.2, fishJitterY:1.2, fishJitterHz:0.21,
+        fishSpeeds:[24,32,38,44], surge:4, surgeHz:0.18, fishBob:1.5, fishBobHz:0.25, wrapMargin:40,
+        swayAmp:[5,4], swayHz:0.16, swayWave:0.6},
+    w2:{cloudSpeeds:[9,7,5,6], cloudMargin:30,
+        sunX:597, sunY:34, sunRadius:44, sunColor:'#FFE27A', haloColor:'#FFF4C9', haloRadii:[78,122], haloAlpha:[0.55,0.28], breathe:0.04, breatheHz:0.12,
+        rayCount:10, rayLength:900, rayWidth:0.13, rayAlpha:0.14, rayTurn:0.025}
+  },
+  coin:{size:95, floatHeight:72, spinHz:0.8},
+  coin3d:{thickness:7, edgeColor:'#E8A200', edgeLight:'#FFD75A'}
+};
+// The six waterfall streaks in W5 ("Blue Bright Dark" in Figma), in frame px: x, y, height.
+const STREAKS=[[422,228,40],[343,119,40],[358,170,56],[776,228,40],[855,119,40],[840,170,56]];
+// W3 sea life, as separate sprites at their Figma spots (frame px, top-left). The two small fish sit off screen in the art and swim in.
+const W3FISH=[['w3_fish1',-2,120],['w3_fish2',1090,272],['w3_fish3',-109,114],['w3_fish4',1259,214]],W3SCHOOL=['w3_school',591,39],W3WEED=[['w3_weed1',116,118],['w3_weed2',839,212]];
+// the school, cut into its 23 little fish (x, y, w, h inside the school sprite), so each one can drift on its own
+const SHOAL=[[106, 0, 21, 8], [73, 7, 22, 8], [106, 10, 21, 7], [130, 10, 21, 7], [41, 12, 21, 7], [103, 18, 22, 8], [77, 20, 22, 8], [52, 23, 22, 7], [116, 28, 22, 8], [92, 31, 22, 7], [41, 33, 21, 8], [68, 33, 21, 8], [0, 40, 22, 7], [100, 42, 21, 8], [33, 44, 22, 8], [57, 44, 22, 8], [127, 47, 21, 7], [76, 52, 21, 7], [103, 55, 22, 8], [48, 58, 21, 7], [10, 66, 21, 7], [77, 66, 22, 7], [130, 73, 21, 7]];
+// W2 clouds: the two from the art drift; two small extra copies join them only when the background is animated. Clouds 3 and 4 sit behind the mountains and stay put.
+const W2DRIFT=[['w2_cloud1',3,113,1],['w2_cloud2',150,223,1],['w2_cloud1',880,44,0.55],['w2_cloud2',1010,92,0.8]],W2STILL=[['w2_cloud3',994,275],['w2_cloud4',915,402]];
+
+/* ---------- Curves (same names and shapes as Flutter's Curves) ---------- */
+function cubic(x1,y1,x2,y2){return function(x){if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const cx=3*x1*t*(1-t)*(1-t)+3*x2*t*t*(1-t)+t*t*t-x;const d=3*x1*(1-t)*(1-t)+6*(x2-x1)*t*(1-t)+3*(1-x2)*t*t;if(Math.abs(d)<1e-6)break;t-=cx/d;}return 3*y1*t*(1-t)*(1-t)+3*y2*t*t*(1-t)+t*t*t;};}
+const CURVES={linear:x=>x,easeOut:cubic(0,0,.58,1),easeIn:cubic(.42,0,1,1),easeInOut:cubic(.42,0,.58,1),
+  easeOutCubic:cubic(.215,.61,.355,1),easeOutBack:cubic(.175,.885,.32,1.275),
+  strongOut:cubic(.23,1,.32,1),strongInOut:cubic(.77,0,.175,1),   // Flutter: Cubic(0.23,1,0.32,1) and Cubic(0.77,0,0.175,1)
+  elasticOut:t=>{if(t<=0)return 0;if(t>=1)return 1;const p=.4,s=p/4;return Math.pow(2,-10*t)*Math.sin((t-s)*(2*Math.PI)/p)+1;}};
+
+/* ---------- Tiny effect engine (tween = Flame Effect, at = TimerComponent) ---------- */
+let speed=1,gt=0,freeze=0,tweens=[],timers=[],upd=[],S=null,cur=null,endAt=Infinity;
+function tw(o,k,to,d,c,delay){tweens.push({o,k,to,d:Math.max(d,1e-4),c:CURVES[c||'easeOut'],t0:gt+(delay||0),a:null});}
+function at(delay,fn){timers.push({t:gt+delay,fn});}
+function stopTweens(o,keys){tweens=tweens.filter(w=>!(w.o===o&&keys.includes(w.k)));}
+function step(dt){
+  if(freeze>0){freeze-=dt;return;}
+  gt+=dt;
+  for(let guard=0;guard<50;guard++){const due=timers.filter(x=>x.t<=gt);if(!due.length)break;timers=timers.filter(x=>x.t>gt);due.sort((a,b)=>a.t-b.t).forEach(x=>x.fn());}
+  tweens=tweens.filter(w=>{if(gt<w.t0)return true;if(w.a===null)w.a=w.o[w.k];const p=Math.min(1,(gt-w.t0)/w.d);w.o[w.k]=w.a+(w.to-w.a)*w.c(p);return p<1;});
+  const run=upd;upd=[];const keep=run.filter(f=>f(dt)!==false);upd=keep.concat(upd);
+}
+
+/* ---------- Art ---------- */
+const IMG={};let ready=0;const names=Object.keys(ART);
+names.forEach(n=>{const i=new Image();i.onload=()=>{ready++;};i.src=ART[n];IMG[n]=i;});
+const TPL=/*TPL*/;
+let T=TPL[0],ITEMS=T.items,itemIx=0;
+// the item look picked on the Item glow tab is used by every animation
+const LOOK={glow:'halo'};
+
+/* ----- Sound Lab: the only place sounds are chosen. Nothing about sound lives in CFG. ----- */
+const SND=/*SND*/;
+const LABKEY='nlo-runner-soundlab-v1',LAB={on:true,vol:0.8,rise:1,finishGap:0.3,pick:{}};
+try{Object.assign(LAB,JSON.parse(localStorage.getItem(LABKEY)||'{}'));}catch(e){}
+SND.slots.forEach(s=>{if(!(LAB.pick[s.id]==='off'||s.opts.some(o=>o.id===LAB.pick[s.id])))LAB.pick[s.id]=s.default;});
+function saveLab(){try{localStorage.setItem(LABKEY,JSON.stringify(LAB));}catch(e){}}
+let AC=null;const BUF={};let LIVE=[];
+function audio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}
+function loadSound(id){if(BUF[id])return BUF[id];const ac=audio();if(!ac||!SND.data[id])return Promise.resolve(null);const b=atob(SND.data[id]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return BUF[id]=new Promise(res=>{try{const r=ac.decodeAudioData(u.buffer,res,()=>res(null));if(r&&r.catch)r.catch(()=>res(null));}catch(e){res(null);}});}
+function stopSounds(){LIVE.forEach(s=>{try{s.stop();}catch(e){}});LIVE=[];}
+function playOpt(slot,optId,rate){const s=SND.slots.find(x=>x.id===slot),op=s&&s.opts.find(x=>x.id===optId),ac=audio();if(!op||!ac)return;
+  Promise.all([loadSound(op.id),ac.state==='running'?0:ac.resume().catch(()=>0)]).then(([buf])=>{if(!buf)return;const src=ac.createBufferSource(),gn=ac.createGain();src.buffer=buf;src.playbackRate.value=rate||1;gn.gain.value=Math.min(4,op.gain)*LAB.vol;src.connect(gn);gn.connect(ac.destination);src.start();LIVE.push(src);src.onended=()=>{LIVE=LIVE.filter(x=>x!==src);};});}
+function sfxLen(slot,fallback){const id=LAB.pick[slot],s=SND.slots.find(x=>x.id===slot),op=s&&s.opts.find(x=>x.id===id);return LAB.on&&op&&op.dur?op.dur:fallback;}
+// Game code calls sfx('catch') and so on. Which file plays is decided only by the Sound Lab picks.
+function sfx(slot,o){if(!LAB.on||window.__hold)return;const id=LAB.pick[slot];if(!id||id==='off')return;playOpt(slot,id,o&&o.step?Math.pow(2,o.step*LAB.rise/12):1);}
+document.addEventListener('pointerdown',()=>{SND.slots.forEach(s=>{const id=LAB.pick[s.id];if(id&&id!=='off')loadSound(id);});},{once:true});
+const SOUND_OF={'collect.words':['catch'],'collect.float':['catch'],'hit.squish':['bonk','obstacle'],'finish.complete':['catch','finish']};
+
+/* ---------- Depth projection (from the runner prototype, fitted to the road art) ---------- */
+function sOf(z){return CFG.run.near/(CFG.run.near+z);}
+function yOf(z){return CFG.run.vanishY+(H-CFG.run.vanishY)*sOf(z);}
+function zOfY(y){return CFG.run.near*((H-CFG.run.vanishY)/(y-CFG.run.vanishY)-1);}
+function roadHalf(y){return CFG.run.roadHalf*(y-CFG.run.vanishY);}
+// Lane centres sit halfway between the lane edges painted on the road, so they follow the art exactly.
+function laneHalf(y){const r=CFG.run;return (r.laneInner*(y-r.laneInnerVanishY)+r.roadHalf*(y-r.vanishY))/2;}
+function laneX(l,y){return W/2+l*laneHalf(y);}
+function ZP(){return zOfY(CFG.run.playerY);}       // the player's depth
+function ZS(){return zOfY(CFG.run.roadTopY);}      // the horizon: where the road meets the sky, everything spawns here
+const PIN={w:204.83,h:276.88,bottom:721.44,top:444.56};
+function px(){return laneX(S.pin.lane,CFG.run.playerY);}
+
+/* ---------- Lottie one-shots (Flame: spawnLottieFx(parent, path, at, size)) ---------- */
+const fxLayer=document.getElementById('fx');
+function hexRgb(h){return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255,1];}
+function rgba(hex,a){const c=hexRgb(hex);return 'rgba('+Math.round(c[0]*255)+','+Math.round(c[1]*255)+','+Math.round(c[2]*255)+','+a+')';}
+function recolor(node,acc,light){if(Array.isArray(node)){node.forEach(n=>recolor(n,acc,light));return;}if(node&&typeof node==='object'){if(node.c&&Array.isArray(node.c.k)&&node.c.k.length===4){const k=node.c.k;if(k[0]===1&&k[1]===0&&k[2]===1)node.c.k=acc;else if(k[0]===1&&Math.abs(k[1]-0.502)<0.01&&k[2]===1)node.c.k=light;}for(const key in node)recolor(node[key],acc,light);}}
+function fx(path,x,y,size,item){
+  const name=path.split('/').pop().replace('.json','');const data=JSON.parse(JSON.stringify(LOTTIES[name]));
+  if(item)recolor(data,hexRgb(item.c),hexRgb(item.l));
+  const el=document.createElement('div');el.style.left=((x-size/2-VIEW.x)/VIEW.w*100)+'%';el.style.top=((y-size/2-VIEW.y)/VIEW.h*100)+'%';el.style.width=(size/VIEW.w*100)+'%';el.style.height=(size/VIEW.h*100)+'%';
+  fxLayer.appendChild(el);
+  const a=lottie.loadAnimation({container:el,renderer:'svg',loop:false,autoplay:true,animationData:data});
+  a.setSpeed(speed);a.addEventListener('complete',()=>{a.destroy();el.remove();});
+}
+
+/* ---------- Scene ---------- */
+let seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+let FF=[];
+function makeFireflies(){const c=CFG.bg.w5;seed=11;FF=[];let guard=0;
+  while(FF.length<c.fireflyCount&&guard++<500){const x=20+rnd()*(W-40),y=70+rnd()*470;
+    if(y>CFG.run.roadTopY-20&&Math.abs(x-W/2)<roadHalf(y)+40)continue;   // keep them off the road
+    if(x>860&&y<90)continue;                                              // keep clear of the HUD
+    FF.push({x,y,ph:rnd()*6.283,per:c.fireflyMinPeriod+rnd()*(c.fireflyMaxPeriod-c.fireflyMinPeriod),dp:rnd()*6.283,sz:0.75+rnd()*0.5});}}
+function reset(){stopSounds();
+  tweens=[];timers=[];upd=[];freeze=0;fxLayer.innerHTML='';endAt=Infinity;seed=7;
+  S={pin:{lane:0,dy:0,sx:1,sy:1,rot:0,alpha:1},objs:[],speedMul:1,speedTarget:1,invuln:0,streak:0,stars:null,daze:false,shake:null,cam:{z:1},front:false,
+     confetti:[],banner:null,popups:[],bgForce:false,noSpawn:false};
+  // the run: everything moves toward the player at the same speed; a hit drops the speed and it eases back
+  upd.push(dt=>{const r=CFG.run;S.speedMul+=(S.speedTarget-S.speedMul)*Math.min(1,dt*CFG.hit.recoverRate);if(S.invuln>0)S.invuln-=dt;
+    const v=r.speed*S.speedMul,zp=ZP();
+    S.objs.forEach(b=>{b.t+=dt;if(b.state!=='run'&&b.state!=='hit')return;b.z-=v*dt;
+      const same=Math.abs(b.lane-S.pin.lane)<0.5;
+      if(b.state==='run'&&b.kind==='item'&&same&&b.z<=zp+15)collect(b);
+      else if(b.state==='run'&&b.kind==='obstacle'&&same&&b.z<=zp+60&&S.invuln<=0){b.state='hit';S.onHit&&S.onHit(b);}
+    });
+    S.objs=S.objs.filter(b=>b.state!=='gone'&&!((b.state==='run'||b.state==='hit')&&b.z<-150));});
+}
+function addObj(kind,lane,z,o){const b=Object.assign({kind,lane,z,alpha:1,fade:1,sx:1,sy:1,rot:0,t:0,state:'run',flash:0,ph:rnd()*6.283,spin:rnd()*6.283},o||{});
+  if(z>=ZS()-1){b.fade=0;tw(b,'fade',1,CFG.run.spawnFadeSeconds,'strongOut');}S.objs.push(b);return b;}
+// arrive(t, ...) puts a thing on the road so it reaches the player t seconds from now at full speed.
+// If that means it has not spawned yet, it spawns at the horizon at the right moment. Otherwise it starts part way down,
+// as if the run had been going for a while.
+function arrive(t,kind,lane,o){const v=CFG.run.speed,zs=ZS(),zp=ZP(),lead=(zs-zp)/v;
+  if(t>=lead)at(t-lead,()=>{if(!S.noSpawn)addObj(kind,lane,zs,o);});else addObj(kind,lane,zp+v*t,o);}
+function item(t,lane,off,o){return arrive(t,'item',lane,Object.assign({it:ITEMS[(itemIx+(off||0))%ITEMS.length]},o||{}));}
+function obstacle(t,lane,i){return arrive(t,'obstacle',lane,{img:T.obstacles[(i||0)%T.obstacles.length]});}
+function coins(t,lane,n,gap){for(let i=0;i<n;i++)arrive(t+i*gap,'coin',lane);}
+function switchLane(t,to){at(t,()=>tw(S.pin,'lane',to,CFG.run.laneSwitchSeconds,'easeInOut'));}
+
+/* ----- collect ----- */
+function squashPin(x,y,inS,outS){const p=S.pin,cv='strongOut';tw(p,'sx',x,inS,cv);tw(p,'sy',y,inS,cv);tw(p,'sx',1,outS,'elasticOut',inS);tw(p,'sy',1,outS,'elasticOut',inS);}
+function popup(text,size,color){const c=CFG.collect.words,p={text,size,color,x:px(),y:PIN.top-24,s:0.6,a:0};S.popups.push(p);tw(p,'a',1,0.1,'strongOut');
+  tw(p,'s',1,c.popupInSeconds,'easeOutBack');tw(p,'y',p.y-c.popupRise,c.popupInSeconds+c.popupHoldSeconds+c.popupOutSeconds,'easeOut');tw(p,'a',0,c.popupOutSeconds,'strongOut',c.popupInSeconds+c.popupHoldSeconds);return p;}
+// The item leaves the road: its screen spot is frozen at the contact point and the collect animation takes over.
+function collect(b){const y=yOf(b.z);b.state='collect';b.gx=laneX(b.lane,y);b.gy=y;b.k=sOf(b.z)*CFG.run.artScale;b.up=bobUp(b);b.rise=0;b.shA=1;b.glowA=1;
+  S.streak++;const n=S.streak,mode=S.collectMode||'float',c=CFG.collect[mode];sfx('catch',{step:n-1});
+  fx(c.popLottie,b.gx,b.gy-(T.bodyUp*b.k)-b.up,c.popSize,b.it);squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
+  if(mode==='words'){tw(b,'sx',c.itemPopScale,c.itemPopSeconds);tw(b,'sy',c.itemPopScale,c.itemPopSeconds);
+    tw(b,'sx',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(b,'sy',0,c.vanishSeconds,'easeIn',c.itemPopSeconds);tw(b,'alpha',0,c.vanishSeconds,'strongOut',c.itemPopSeconds);
+    tw(b,'shA',0,0.12,'strongOut');tw(b,'glowA',0,0.12,'strongOut');at(c.itemPopSeconds+c.vanishSeconds,()=>{b.state='gone';});
+    at(0.06,()=>{const i=Math.min(2,n-1);popup(c.praise[Math.min(c.praise.length-1,n-1)],c.popupSizes[i],c.popupColors[i]);});}
+  else{tw(b,'rise',c.riseHeight,c.riseSeconds,'easeOut');tw(b,'sx',c.endScale,c.riseSeconds,'strongOut');tw(b,'sy',c.endScale,c.riseSeconds,'strongOut');
+    tw(b,'alpha',0,c.fadeSeconds,'strongOut',c.fadeDelay);tw(b,'shA',0,c.shadowFadeSeconds,'strongOut');tw(b,'glowA',0,c.fadeSeconds*0.6,'strongOut');
+    at(c.fadeDelay+c.fadeSeconds,()=>{b.state='gone';});}
+  if(S.onCollect)S.onCollect(b,n);}
+
+/* ----- hit ----- */
+function daze(low,period,seconds){const t0=gt;S.daze=true;upd.push(()=>{const t=gt-t0;if(t>=seconds){S.pin.alpha=1;S.daze=false;return false;}const s=Math.sin(Math.PI*t/period);S.pin.alpha=1-(1-low)*s*s;});}
+function stars(cfg,seconds,popTimes){const st={t0:gt,cfg,list:[0,1,2].map(i=>({ph:i*2.094,s:0.5,a:0}))};S.stars=st;
+  st.list.forEach((x,i)=>{tw(x,'s',1,0.18,'easeOutBack',i*0.04);tw(x,'a',1,0.1,'strongOut',i*0.04);});
+  const pop=x=>{tw(x,'s',1.9,0.16,'strongOut');tw(x,'a',0,0.16,'strongOut');};
+  popTimes.forEach((t,i)=>at(t,()=>pop(st.list[i])));at(seconds+0.2,()=>{if(S.stars===st)S.stars=null;});}
+function obstacleReact(b,variant){const c=CFG.obstacle[variant];
+  b.flash=1;tw(b,'flash',0,c.flashSeconds,'strongOut');
+  tw(b,'sx',c.squashX,c.inSeconds,'strongOut');tw(b,'sy',c.squashY,c.inSeconds,'strongOut');tw(b,'sx',1,c.settleSeconds,'elasticOut',c.inSeconds);tw(b,'sy',1,c.settleSeconds,'elasticOut',c.inSeconds);
+  tw(b,'alpha',c.dimTo,c.dimSeconds,'strongOut',c.dimDelay);}
+function hit(variant){return b=>{const c=CFG.hit,D=c.dazeSeconds;
+  sfx('bonk');freeze=c.hitStopSeconds;fx(c.bonkLottie,px(),PIN.top+14,c.bonkSize);S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};
+  squashPin(c.playerSquashX,c.playerSquashY,c.playerSquashSeconds,c.playerSettleSeconds);
+  // slow down, as in the prototype: speed drops to 35% and eases back up; a short window where the player cannot be hit again
+  S.speedMul=c.slowTo;S.invuln=c.invulnerableSeconds;
+  at(c.obstacleSoundDelay,()=>sfx('obstacle'));obstacleReact(b,variant);
+  at(0.12,()=>stars(c,D,c.starPopTimes));daze(c.blinkLow,c.blinkPeriod,D);
+  at(D,()=>{const p=S.pin;tw(p,'sy',c.readyHopScaleY,0.08);tw(p,'sx',0.94,0.08);tw(p,'sy',1,c.readyHopSeconds,'easeOutBack',0.08);tw(p,'sx',1,c.readyHopSeconds,'easeOutBack',0.08);});};}
+
+/* ----- finish ----- */
+function finishCelebrate(){const c=CFG.finish,p=S.pin;
+  const cols=['#FFD84A','#FF7FA8','#6C5CE0','#4CD48A','#5BD5F5','#FF9F3D','#FFFFFF'];
+  const confetti=(n,w)=>{for(let j=0;j<3;j++)at(j*0.03,()=>{for(let i=0;i<n/3;i++){const side=i%2?1:-1,a=-Math.PI/2+side*(0.15+rnd()*0.9),v=340+rnd()*360;
+    S.confetti.push({x:px()+side*(20+rnd()*160),y:PIN.top+40-rnd()*90,vx:Math.cos(a)*v*0.7,vy:Math.sin(a)*v,r:rnd()*6.283,vr:(rnd()-0.5)*14,w:7+rnd()*8,h:4+rnd()*5,col:cols[(i+j+w)%7],a:1,t:0});}});};
+  S.onCrouch=()=>{stopTweens(p,['sx','sy']);tw(p,'sx',c.crouchX,c.anticipationSeconds,'strongOut');tw(p,'sy',c.crouchY,c.anticipationSeconds,'strongOut');};
+  S.onFinish=()=>{
+    // 1. Cross: one hit, everything that marks it lands on the same frame.
+    S.front=true;sfx('finish');freeze=c.hitStopSeconds;fx(c.raysLottie,px(),PIN.top+100,c.raysSize);
+    // the run keeps going until the line has passed under the player, then eases to a stop
+    S.speedTarget=0;tw(S,'speedMul',0,c.stopSeconds,'strongOut');
+    const out=c.bannerDelay+c.bannerInSeconds+c.bannerHoldSeconds;
+    // 2. Camera: the burst lands first (hit-stop, shake), then a slow push-in, easing back out with the banner.
+    tw(S.cam,'z',c.cameraZoom,c.cameraInSeconds,'strongInOut',c.cameraDelay);tw(S.cam,'z',1,c.cameraOutSeconds,'strongInOut',out);
+    S.shake={amp:c.shake,t0:gt,dur:c.shakeSeconds};
+    // 3. Launch: stretch out of the crouch into a big hop, then a smaller hop. Landings squash.
+    tw(p,'sx',c.launchX,0.08,'strongOut');tw(p,'sy',c.launchY,0.08,'strongOut');tw(p,'sx',1,0.3,'easeOut',0.08);tw(p,'sy',1,0.3,'easeOut',0.08);
+    const h=c.hopSeconds/2;for(let k=0;k<2;k++){tw(p,'dy',-c.hopHeight*(k===0?1.3:1),h,'easeOut',k*c.hopSeconds);tw(p,'dy',0,h,'easeIn',k*c.hopSeconds+h);at(k*c.hopSeconds+2*h,()=>squashPin(1.12,0.88,0.05,0.25));}
+    // 4. Confetti in two uneven waves.
+    at(c.confettiDelay,()=>confetti(c.confettiCount*0.6,0));at(c.confetti2Delay,()=>confetti(c.confettiCount*0.4,1));
+    // 5. Banner: rises and scales up from 0.86 (never from 0), fades in fast, lands with a small overshoot.
+    const B={text:c.bannerText,s:c.bannerFromScale,a:0,oy:c.bannerRise,y:PIN.top-70};S.banner=B;
+    tw(B,'s',1,c.bannerInSeconds,'easeOutBack',c.bannerDelay);tw(B,'oy',0,c.bannerInSeconds,'strongOut',c.bannerDelay);tw(B,'a',1,0.18,'strongOut',c.bannerDelay);
+    // 6. Settle: banner drifts up and fades out, camera eases back.
+    tw(B,'a',0,c.bannerOutSeconds,'strongOut',out);tw(B,'s',0.96,c.bannerOutSeconds,'strongOut',out);tw(B,'oy',-10,c.bannerOutSeconds,'strongOut',out);
+    at(Math.max(out+c.bannerOutSeconds,out+c.cameraOutSeconds)+0.1,()=>{S.front=false;});
+    endAt=gt+out+Math.max(c.bannerOutSeconds,c.cameraOutSeconds)+0.4;};
+  upd.push(d=>{S.confetti.forEach(q=>{q.t+=d;q.vy+=c.confettiGravity*d;q.vx*=(1-1.2*d);q.x+=q.vx*d;q.y+=q.vy*d;q.r+=q.vr*d;if(q.t>1.9)q.a=Math.max(0,q.a-d*2.2);});});}
+
+/* ---------- The demos ---------- */
+const GLOW={
+  halo(){LOOK.glow='halo';GLOW._run();},
+  _run(){[[-1,0.5],[1,1.2],[-1,2.1],[1,2.9],[-1,3.9],[1,4.8]].forEach(([l,t],i)=>item(t,l,i));endAt=gt+5.2;}
+};
+function collectDemo(mode){S.collectMode=mode;
+  item(1.0,0,0);item(1.8,0,0);switchLane(2.05,1);item(2.75,1,0);
+  coins(0.4,-1,6,0.28);obstacle(1.3,1,0);obstacle(3.4,-1,1);
+  endAt=gt+2.75+1.7;}
+const COLLECT={words(){collectDemo('words');},float(){collectDemo('float');}};
+function hitDemo(variant){S.onHit=hit(variant);S.collectMode='float';
+  obstacle(1.2,0,0);coins(0.3,-1,14,0.26);coins(0.45,1,14,0.26);item(3.0,0,1);
+  endAt=gt+5.2;}
+const HIT={squish(){hitDemo('squish');}};
+const FINISH={
+  complete(){S.collectMode='float';finishCelebrate();
+    item(1.0,0,0);item(1.8,0,0,{last:true});coins(0.3,-1,5,0.26);coins(0.45,1,5,0.26);obstacle(1.5,-1,2);
+    // Collecting the final item starts the finish: nothing else spawns, the catch sound plays out, then the pause
+    // set in the Sound Lab, then the crouch and the burst.
+    S.onCollect=(b)=>{if(!b.last)return;S.noSpawn=true;const d=sfxLen('catch',0.45)+LAB.finishGap;at(d,()=>S.onCrouch());at(d+CFG.finish.anticipationSeconds,()=>S.onFinish());};
+    endAt=Infinity;}
+};
+const BGD={
+  w5(){S.bgForce=true;[[-1,0.6],[1,1.5],[-1,2.6],[1,3.6],[-1,4.7],[1,5.8]].forEach(([l,t],i)=>item(t,l,i));obstacle(3.1,1,3);endAt=gt+6.6;},
+  w3(){S.bgForce=true;[[-1,0.6],[1,1.5],[-1,2.6],[1,3.6],[-1,4.7],[1,5.8]].forEach(([l,t],i)=>item(t,l,i));obstacle(3.1,1,3);endAt=gt+6.6;},
+  w2(){S.bgForce=true;[[-1,0.6],[1,1.5],[-1,2.6],[1,3.6],[-1,4.7],[1,5.8]].forEach(([l,t],i)=>item(t,l,i));obstacle(3.1,1,3);endAt=gt+6.6;}
+};
+
+/* ---------- Draw ---------- */
+const cv=document.getElementById('cv'),cv2=document.getElementById('cv2'),g1=cv.getContext('2d'),g2=cv2.getContext('2d');let g=g1;const BACK=1800;
+const wc=document.createElement('canvas'),wg=wc.getContext('2d');
+function setView(){cv.width=cv2.width=wc.width=BACK;cv.height=cv2.height=wc.height=Math.round(BACK*H/W);}
+function spr(img,x,y,w,h,o){o=o||{};g.save();g.globalAlpha=Math.max(0,Math.min(1,o.a===undefined?1:o.a));g.translate(x,y);if(o.rot)g.rotate(o.rot);g.scale((o.sx===undefined?1:o.sx),(o.sy===undefined?1:o.sy));g.drawImage(img,-w*(o.ax===undefined?.5:o.ax),-h*(o.ay===undefined?.5:o.ay),w,h);g.restore();}
+function starPath(r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}g.closePath();}
+function applyView(){const k=BACK/W;g.setTransform(k,0,0,k,0,0);const z=S.cam?S.cam.z:1;if(z!==1){const cx=px(),cy=PIN.top+100;g.translate(cx,cy);g.scale(z,z);g.translate(-cx,-cy);}}
+const TINT={};function tinted(k,col){const id=k+col;if(!TINT[id]){const s=IMG[k],c=document.createElement('canvas');c.width=s.naturalWidth;c.height=s.naturalHeight;const x=c.getContext('2d');x.drawImage(s,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);TINT[id]=c;}return TINT[id];}
+function bgAnimOn(){return !!T.anim&&(S.bgForce||document.getElementById('bgAnim').checked);}
+
+/* W5 background: waterfall streaks and fireflies */
+function streak(x,y,h,a){const c=CFG.bg.w5;g.globalAlpha=a;g.fillStyle=c.streakColor;g.beginPath();g.roundRect(x,y,c.streakWidth,h,c.streakWidth/2);g.fill();}
+function drawBgAnim(){if(!T.water)return;const c=CFG.bg.w5;
+  if(!bgAnimOn()){g.save();STREAKS.forEach(([x,y,h])=>streak(x,y,h,c.streakAlpha));g.restore();return;}
+  // streaks slide down and loop; drawn on their own layer and cut by the water mask so they never cross a ledge, a tree or the road
+  const m=g.getTransform();wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,wc.width,wc.height);wg.setTransform(m);const keep=g;g=wg;
+  STREAKS.forEach(([x,y,h],i)=>{const L=c.streakLoop,u=((gt*c.streakSpeed+i*L*0.37)%L)/L;streak(x,y-L/2+u*L,h,c.streakAlpha*Math.sin(Math.PI*u));});
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(IMG[T.water],0,0,W,H);g.globalCompositeOperation='source-over';g=keep;
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(wc,0,0);g.restore();
+  // fireflies: soft dots that glow and fade on their own slow beat, drifting only a few px
+  g.save();FF.forEach(f=>{const q=0.5-0.5*Math.cos(6.283*gt/f.per+f.ph),a=c.fireflyMaxAlpha*q*q,x=f.x+c.driftX*Math.sin(6.283*c.driftHz*gt+f.dp),y=f.y+c.driftY*Math.sin(6.283*c.driftHz*1.3*gt+f.dp*1.7),R=c.fireflyGlow*f.sz;
+    if(a<0.01)return;g.globalAlpha=a;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,rgba(c.fireflyColor,0.9));gr.addColorStop(0.25,rgba(c.fireflyColor,0.35));gr.addColorStop(1,rgba(c.fireflyColor,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,6.283);g.fill();
+    g.fillStyle='#FFFFF0';g.beginPath();g.arc(x,y,c.fireflyCore*f.sz,0,6.283);g.fill();});g.restore();}
+
+/* W3 background: fish swim left to right and loop, seaweed sways. Layers keep the art's order:
+   base, school and left seaweed, buildings, fish and right seaweed, sand, haze, arches and road. */
+function wrapX(x0,w,v,m){m=m===undefined?CFG.bg.w3.wrapMargin:m;const min=-w-m,span=W+w+2*m;return min+(((x0-min+v*gt)%span)+span)%span;}
+function drawSway(im,x,y,amp,ph){const c=CFG.bg.w3,h=im.naturalHeight,w=im.naturalWidth,st=3;
+  for(let r=0;r<h;r+=st){const k=1-r/h,dx=amp*k*k*Math.sin(gt*c.swayHz*6.283+ph+k*c.swayWave);g.drawImage(im,0,r,w,Math.min(st+1,h-r),x+dx,y+r,w,Math.min(st+1,h-r));}}
+// The school drifts as one, and each of its 23 fish wanders a couple of px on its own slow beat. Nothing rotates.
+function drawShoal(on){const c=CFG.bg.w3,[k,x0,y0]=W3SCHOOL,im=IMG[k];if(!on){g.drawImage(im,x0,y0);return;}
+  const bx=wrapX(x0,im.naturalWidth,c.schoolSpeed),by=y0+c.shoalDrift*Math.sin(gt*c.shoalDriftHz*6.283);
+  SHOAL.forEach(([x,y,w,h],i)=>{const ox=c.fishJitterX*Math.sin(gt*c.fishJitterHz*6.283+i*1.7),oy=c.fishJitterY*Math.sin(gt*c.fishJitterHz*1.3*6.283+i*2.9);g.drawImage(im,x,y,w,h,bx+x+ox,by+y+oy,w,h);});}
+// A lone fish: steady glide with a gentle surge (speeds up a touch, eases off) and a small bob. No rocking.
+function drawFish(k,x,y,i,on){const im=IMG[k],c=CFG.bg.w3;if(!on){g.drawImage(im,x,y);return;}
+  const w=im.naturalWidth,xx=wrapX(x,w,c.fishSpeeds[i])+c.surge*Math.sin(gt*c.surgeHz*6.283+i*1.3),yy=y+c.fishBob*Math.sin(gt*c.fishBobHz*6.283+i*1.9);g.drawImage(im,xx,yy);}
+function drawSea(){if(T.anim!=='w3')return;const c=CFG.bg.w3,on=bgAnimOn();g.save();
+  drawShoal(on);
+  const [k1,x1,y1]=W3WEED[0];if(on)drawSway(IMG[k1],x1,y1,c.swayAmp[0],0);else g.drawImage(IMG[k1],x1,y1);
+  g.drawImage(IMG[T.mid],0,0,W,H);
+  W3FISH.forEach(([k,x,y],i)=>{if(!on&&(x<-20||x>W-20))return;drawFish(k,x,y,i,on);});
+  const [k2,x2,y2]=W3WEED[1];if(on)drawSway(IMG[k2],x2,y2,c.swayAmp[1],1.7);else g.drawImage(IMG[k2],x2,y2);
+  g.drawImage(IMG[T.top],0,0,W,H);g.restore();}
+
+/* W2 background: a sun peeks between the two peaks, right above the road's vanishing point. Its light breathes very slowly
+   and soft beams turn slowly behind the mountains. Clouds drift left to right and pass in front of the sun.
+   The art has no sun, so it only shows when the background is animated. */
+function drawSun(){const c=CFG.bg.w2,x=c.sunX,y=c.sunY,b=1+c.breathe*Math.sin(gt*c.breatheHz*6.283);g.save();
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<c.rayCount;i++){const a=gt*c.rayTurn+i*6.283/c.rayCount,gr=g.createRadialGradient(x,y,c.sunRadius*0.8,x,y,c.rayLength);
+    gr.addColorStop(0,rgba(c.haloColor,c.rayAlpha));gr.addColorStop(1,rgba(c.haloColor,0));g.fillStyle=gr;g.beginPath();g.moveTo(x,y);g.arc(x,y,c.rayLength,a-c.rayWidth/2,a+c.rayWidth/2);g.closePath();g.fill();}
+  g.globalCompositeOperation='source-over';
+  [1,0].forEach(j=>{const R=c.haloRadii[j]*b,gr=g.createRadialGradient(x,y,c.sunRadius,x,y,R);gr.addColorStop(0,rgba(c.haloColor,c.haloAlpha[j]));gr.addColorStop(1,rgba(c.haloColor,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,6.283);g.fill();});
+  g.fillStyle=c.sunColor;g.beginPath();g.arc(x,y,c.sunRadius,0,6.283);g.fill();g.restore();}
+function drawSky(){if(T.anim!=='w2')return;const c=CFG.bg.w2,on=bgAnimOn();g.save();
+  if(on)drawSun();
+  W2STILL.forEach(([k,x,y])=>g.drawImage(IMG[k],x,y));
+  W2DRIFT.forEach(([k,x,y,s],i)=>{if(!on&&s!==1)return;const im=IMG[k],w=im.naturalWidth*s,h=im.naturalHeight*s,xx=on?wrapX(x,w,c.cloudSpeeds[i],c.cloudMargin):x;g.drawImage(im,xx,y,w,h);});
+  g.drawImage(IMG[T.front],0,0,W,H);g.restore();}
+
+/* items, obstacles, coins */
+function bobUp(b){const r=CFG.run;return (0.5+0.5*Math.sin(gt*r.bobHz*6.283+b.ph))*r.bobHeight;}
+// Item art: body 351 x 252 (ground point 268 below its top), shadow 351 x 26 centred on the ground point. Shadow stays on the road.
+function drawItemAt(b,x,y,k,a,up,rise){const r=CFG.run,lift=up/r.bobHeight||0,sh=1-r.shadowBreath*lift;
+  spr(IMG[T.shadow],x,y,351*k,26*k,{a:a*(b.shA===undefined?1:b.shA),sx:sh,sy:sh});
+  const cy=y-T.bodyUp*k-up*k-(rise||0);
+  const ga=a*(b.glowA===undefined?1:b.glowA),ay=(268-T.bodyUp)/252;
+  drawHalo(x,cy,k,ga);
+  spr(IMG[b.it.k],x,cy,351*k,252*k,{a:b.alpha*a,sx:b.sx,sy:b.sy,ay});
+  drawTwinkles(b,x,cy,k,ga*b.alpha,ay);}
+function lookT(b,period){return ((gt+b.ph/6.283*period)%period+period)%period;}
+/* Item look: halo. A soft, still light behind the item (no pulse), with two tiny sparkles on a slow beat. */
+function drawHalo(x,y,k,a){const c=CFG.glow.halo,R=c.radius*k;if(a<=0.01)return;g.save();g.globalAlpha=Math.min(1,a*c.alpha);const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,rgba(c.color,1));gr.addColorStop(0.45,rgba(c.color,0.5));gr.addColorStop(1,rgba(c.color,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,6.283);g.fill();g.restore();}
+function sparkle(x,y,s,a,rot,col){if(a<=0.01||s<=0.01)return;g.save();g.globalAlpha=Math.min(1,a);g.translate(x,y);g.rotate(rot);
+  const gr=g.createRadialGradient(0,0,0,0,0,s*0.9);gr.addColorStop(0,rgba(col,0.9));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.beginPath();g.arc(0,0,s*0.9,0,6.283);g.fill();
+  g.fillStyle='#FFFFFF';g.beginPath();g.moveTo(0,-s);g.quadraticCurveTo(0,0,s,0);g.quadraticCurveTo(0,0,0,s);g.quadraticCurveTo(0,0,-s,0);g.quadraticCurveTo(0,0,0,-s);g.fill();g.restore();}
+const SPARK_SPOTS=[[0.74,0.16],[0.27,0.5]];
+function drawTwinkles(b,x,cy,k,a,ay){const c=CFG.glow[LOOK.glow],w=351*k,h=252*k,start=0,t_=lookT(b,c.period);
+  SPARK_SPOTS.forEach(([fx,fy],i)=>{const u=(t_-start-i*c.sparkleGap)/c.sparkleSeconds;if(u<0||u>1)return;const s=Math.sin(Math.PI*u);
+    sparkle(x+(fx-0.5)*w*b.sx,cy+(fy-ay)*h*b.sy,c.sparkleSize*k*s,a,u*Math.PI/4,c.sparkleColor);});}
+function drawCoin(x,y,size,ang,alpha){const c=CFG.coin3d,r=size/2,cs=Math.cos(ang),sn=Math.sin(ang),w=Math.abs(cs),e=c.thickness*(size/58)*Math.abs(sn),dir=(cs*sn>=0?1:-1),rx=Math.max(r*w,0.01);
+  g.save();g.globalAlpha=Math.max(0,Math.min(1,alpha));g.translate(x,y);
+  g.fillStyle=c.edgeColor;g.beginPath();g.ellipse(-e/2,0,rx,r,0,0,6.283);g.fill();g.beginPath();g.ellipse(e/2,0,rx,r,0,0,6.283);g.fill();g.fillRect(-e/2,-r,e,2*r);
+  const hl=Math.max(0,Math.min(1,(Math.abs(sn)-0.8)/0.18)),band=c.thickness*(size/58)*0.24;
+  if(hl>0.01){g.globalAlpha*=hl*hl*(3-2*hl);g.fillStyle=c.edgeLight;g.beginPath();g.roundRect(-band/2,-r*0.62,band,r*1.24,band/2);g.fill();g.globalAlpha=Math.max(0,Math.min(1,alpha));}
+  if(rx>1.6)g.drawImage(IMG.coin,dir*e/2-r*w,-r,2*r*w,2*r);
+  g.restore();}
+function drawObj(b){const s=sOf(b.z),y=yOf(b.z),x=laneX(b.lane,y),k=s*CFG.run.artScale,a=b.fade;
+  if(b.kind==='item')drawItemAt(b,x,y,k,a,bobUp(b),0);
+  else if(b.kind==='obstacle'){const im=IMG[b.img],ih=im.naturalHeight;g.save();g.globalAlpha=Math.max(0,b.alpha*a);g.translate(x,y);g.rotate(b.rot);g.scale(b.sx*k,b.sy*k);g.drawImage(im,-180,-ih,360,ih);
+    if(b.flash>0.01){g.globalAlpha=b.flash*0.6;g.drawImage(tinted(b.img,'#FFFFFF'),-180,-ih,360,ih);}g.restore();}
+  else if(b.kind==='coin'){const c=CFG.coin,up=bobUp(b);spr(IMG[T.shadow],x,y,351*k*0.42,26*k*0.42,{a:a*0.8});drawCoin(x,y-(c.floatHeight+up)*k,c.size*k,b.spin+gt*c.spinHz*6.283,a);}}
+function drawCollected(b){drawItemAt(b,b.gx,b.gy,b.k,1,b.up,b.rise);}
+function drawStars(front){const st=S.stars;if(!st)return;const t=gt-st.t0,x0=px();
+  st.list.forEach(x=>{const a=x.ph+t*st.cfg.starSpin,sx=x0+Math.cos(a)*st.cfg.starOrbitX,sy=PIN.top-6+Math.sin(a)*st.cfg.starOrbitY,isFront=Math.sin(a)>=0,sc=0.85+0.25*(Math.sin(a)*0.5+0.5);
+    if(isFront!==front)return;g.save();g.globalAlpha=x.a;g.translate(sx,sy+S.pin.dy);g.rotate(t*2+x.ph);g.scale(x.s*sc,x.s*sc);starPath(17);g.fillStyle='#FFD84A';g.fill();g.lineWidth=2.6;g.strokeStyle='#FFF6C2';g.stroke();g.restore();});}
+function drawPin(){const p=S.pin;g.save();g.globalAlpha=p.alpha;g.translate(px(),PIN.bottom+p.dy);g.rotate(p.rot);g.scale(p.sx,p.sy);g.drawImage(IMG.avatar,-PIN.w/2,-PIN.h,PIN.w,PIN.h);g.restore();}
+function drawConfetti(){S.confetti.forEach(q=>{g.save();g.globalAlpha=q.a;g.translate(q.x,q.y);g.rotate(q.r);g.scale(1,Math.cos(q.r*1.7));g.fillStyle=q.col;g.fillRect(-q.w/2,-q.h/2,q.w,q.h);g.restore();});}
+function drawBanner(){if(!S.banner)return;const b=S.banner;g.save();g.globalAlpha=Math.max(0,b.a);g.translate(px(),b.y+(b.oy||0));g.scale(b.s,b.s);g.rotate(-0.03);g.font='700 44px Fredoka, system-ui, sans-serif';const tw_=g.measureText(b.text).width;
+  g.fillStyle='#FC611F';g.beginPath();g.roundRect(-tw_/2-28,-37,tw_+56,74,37);g.fill();g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.text,0,2);g.restore();}
+function draw(){
+  g=g1;applyView();g.clearRect(-200,-200,W+400,H+400);
+  let ox=0,oy=0;if(S.shake){const t=(gt-S.shake.t0)/S.shake.dur;if(t<1){const a=S.shake.amp*(1-t);ox=Math.sin(gt*90)*a;oy=Math.cos(gt*70)*a*0.6;}else S.shake=null;}
+  g.translate(ox,oy);
+  g.drawImage(IMG[T.bg],-8,-8,W+16,H+16);g.drawImage(IMG[T.bg],0,0,W,H);
+  drawBgAnim();drawSea();drawSky();
+  const zp=ZP(),list=S.objs.filter(b=>b.state==='run'||b.state==='hit').sort((a,b)=>b.z-a.z);
+  // far to near; anything nearer than the player, or already hit by the player, draws in front of the pin
+  const front=b=>b.z<=zp||b.state==='hit';
+  list.filter(b=>!front(b)).forEach(drawObj);
+  drawStars(false);drawPin();
+  list.filter(front).forEach(drawObj);
+  drawStars(true);
+  S.objs.filter(b=>b.state==='collect').forEach(drawCollected);
+  g.save();g.setTransform(BACK/W,0,0,BACK/W,0,0);g.drawImage(IMG.hud,868,16,302,56);g.restore();
+  drawConfetti();drawBanner();
+  S.popups.forEach(q=>{g.save();g.globalAlpha=Math.max(0,q.a);g.translate(q.x,q.y);g.scale(q.s,q.s);g.font='700 '+q.size+'px Fredoka, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#241d4f';g.strokeText(q.text,0,0);g.fillStyle=q.color;g.fillText(q.text,0,0);g.restore();});
+  g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,cv2.width,cv2.height);
+  if(S.front){g=g2;applyView();g.translate(ox,oy);drawPin();drawConfetti();drawBanner();g=g1;}
+}
+
+/* ---------- UI ---------- */
+const KINDS={glow:['Item glow',GLOW],collect:['Item collect',COLLECT],hit:['Obstacle hit',HIT],finish:['Round finish',FINISH],bg:['Animated background',BGD]};
+const OPTS={
+  glow:[['halo','Still halo and sparkle','A soft light sits still behind the item, no pulse, and two tiny sparkles pop at its edge on a slow beat. Items float, with their shadow on the road']],
+  collect:[['words','Word pop','Twinkle at the item, it pops away, and a word pops above the player that grows on a streak'],['float','Float up','Twinkle at the item, then it lifts straight up and fades out, like the coin float up']],
+  hit:[['squish','Bonk, slow down, obstacle squish','Bonk star, dizzy stars, the run slows and speeds back up. The obstacle squishes with a flash and its own sound, then dims']],
+  finish:[['complete','Round complete','The final item is collected, and right after the catch the player crouches, bursts up and the confetti and banner fire. The run eases to a stop']],
+  bg:[['w2','Clouds and sun','A sun peeks between the peaks above the road. Its soft beams turn very slowly and the clouds drift past. The art has no sun, so it is new here'],['w5','Waterfalls and fireflies','The waterfall streaks slide gently down and soft fireflies glow in the forest. Very small motion on purpose'],['w3','Fish and seaweed','The fish glide slowly left to right and loop; each fish in the school drifts a little on its own. The seaweed sways gently from its root']]
+};
+const STEPS={
+  'glow.halo':[['Spawn','Items, obstacles and coins appear at the far end of the road, where it meets the horizon. They fade in fast and come down their lane, growing as they get closer','Spawn at the horizon depth and place by the depth projection every frame, as in flame_depth.dart. OpacityEffect in','speed, near, vanishY, roadTopY, spawnFadeSeconds'],
+    ['Float','The item bobs gently up and down. Its shadow stays on the road and gets a little smaller when the item is higher','Body and shadow are separate children. update() moves the body; the shadow only scales','bobHeight, bobHz, shadowBreath'],
+    ['Halo','A soft pale yellow light sits still behind the item. No pulse','Circle with a radial gradient fill, a child behind the item sprite','color, radius, alpha'],
+    ['Sparkles','Two tiny four-point sparkles pop at the item edge, one after the other, on a slow beat','Small sprites: ScaleEffect up and down on a sine, RotateEffect 45 degrees','period, sparkleSize, sparkleSeconds, sparkleGap, sparkleColor']],
+  'collect.words':[['Contact','The item reaches the player in the same lane','Lane check when its depth passes the player','playerY'],
+    ['Twinkle','Soft glints twinkle and float up at the item, in the item colour','Lottie one-shot at the contact point, magenta swapped for the item colour','popLottie, popSize'],
+    ['Item pop','The item scales up a touch, then shrinks away and fades with its glow and shadow','ScaleEffect + OpacityEffect, then RemoveEffect','itemPopScale, itemPopSeconds, vanishSeconds'],
+    ['Player squash','Squash then settle, anchored at the bottom of the pin','SequenceEffect of ScaleEffect, Cubic(0.23,1,0.32,1) then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],
+    ['Praise words','A word pops above the player, growing and warming in colour on a streak. The words are a list of strings, so the same popup can show +1, +2, +3. Words are placeholders','TextComponent: ScaleEffect in, hold, MoveEffect up + OpacityEffect out. Strings come from app_en.arb','praise, popupRise, popupInSeconds, popupHoldSeconds, popupOutSeconds, popupSizes, popupColors']],
+  'collect.float':[['Contact','The item reaches the player in the same lane','Lane check when its depth passes the player','playerY'],
+    ['Twinkle','Soft glints twinkle and float up at the item, in the item colour','Lottie one-shot at the contact point, magenta swapped for the item colour','popLottie, popSize'],
+    ['Player squash','Squash then settle, anchored at the bottom of the pin','SequenceEffect of ScaleEffect, Cubic(0.23,1,0.32,1) then elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],
+    ['Float up','The item leaves the road and lifts straight up from where it was caught, grows a little and fades out. Its shadow fades at once, its glow soon after. No sideways movement','MoveEffect easeOut + ScaleEffect + OpacityEffect, then RemoveEffect','riseHeight, riseSeconds, endScale, fadeDelay, fadeSeconds, shadowFadeSeconds']],
+  'hit.squish':[['Impact','60 ms hit-stop, bonk star on the player, short shake','Pause game time, Lottie one-shot, camera shake','hitStopSeconds, bonkLottie, bonkSize, shake, shakeSeconds'],
+    ['Player squash','Squash then settle, anchored at the bottom of the pin','SequenceEffect of ScaleEffect, elasticOut','playerSquashX/Y, playerSquashSeconds, playerSettleSeconds'],
+    ['Slow down','The whole run drops to 35% speed and eases back up, as in the prototype. The player cannot be hit again for a moment','speedMul = slowTo on the hit. Each frame speedMul += (1 - speedMul) x min(1, dt x recoverRate). Invulnerable timer','slowTo, recoverRate, invulnerableSeconds'],
+    ['Obstacle squish','The obstacle does not fly off. It squishes down and springs back with a white flash, plays its own sound a beat after the bonk, then dims. From the hit on it draws in front of the player and slides past, so the player shows through it','ScaleEffect about the bottom anchor, elasticOut. White flash: a white tinted copy (ColorEffect) that fades. OpacityEffect to dim','squashX, squashY, inSeconds, settleSeconds, flashSeconds, dimTo, dimDelay, dimSeconds, obstacleSoundDelay'],
+    ['Dizzy stars','Three stars orbit above the head, passing behind it; they pop one at a time','Code: priority swap by sin(angle), ScaleEffect + OpacityEffect on pop','starOrbitX/Y, starSpin, starPopTimes'],
+    ['Daze blink','Soft blink to 60%','OpacityEffect, sine','blinkLow, blinkPeriod, dazeSeconds'],
+    ['Ready','Small hop when the last star pops','ScaleEffect easeOutBack','readyHopScaleY, readyHopSeconds']],
+  'finish.complete':[['Final item','The last item of the round is collected with the float up','See Item collect','collect.float keys'],
+    ['Clear road','Nothing new spawns after the final item. Things already on the road keep coming','Spawner stops on the final item',''],
+    ['Anticipation','Right after the final catch (once the catch sound plays out and the pause set in the Sound Lab), the player crouches','Fires from the final catch. ScaleEffect, Cubic(0.23,1,0.32,1)','anticipationSeconds, crouchX, crouchY'],
+    ['Burst','On one frame: short hit-stop, finish music, light burst, small shake. The run eases to a stop','Speed eases to 0','hitStopSeconds, shake, shakeSeconds, stopSeconds'],
+    ['Camera push','Starts 0.12 s after the burst, once the shake is done. Slow push-in to 1.08, holds, then eases back out as the banner leaves','Camera zoom, Cubic(0.77,0,0.175,1) both ways','cameraDelay, cameraZoom, cameraInSeconds, cameraOutSeconds'],
+    ['Light burst','Soft burst behind the player: centre flash, coloured beams, two rings, a few twinkles','One Lottie, 1.1 seconds, behind the player and banner','raysLottie, raysSize'],
+    ['Launch and hops','The player stretches up out of the crouch into a big hop, then a smaller hop; each landing squashes and settles','SequenceEffect: ScaleEffect stretch, MoveEffect up (easeOut) and down (easeIn), ScaleEffect squash','launchX, launchY, hopHeight, hopSeconds'],
+    ['Confetti','Two uneven waves (60% then 40%), each spread over three frames 30 ms apart','ConfettiComponent from the drag and drop kit','confettiCount, confettiDelay, confetti2Delay, confettiGravity'],
+    ['Banner','Comes in after the burst: rises 16 px, scales from 0.86 with a small overshoot, fades in fast. Leaves by drifting up, shrinking to 0.96 and fading','Flutter overlay widget; scale easeOutBack, rise and fade Cubic(0.23,1,0.32,1). Never scale from 0','bannerText, bannerDelay, bannerFromScale, bannerRise, bannerInSeconds, bannerHoldSeconds, bannerOutSeconds']],
+  'bg.w3':[['School','The school drifts slowly left to right as one group and loops. Each of its 23 little fish wanders a couple of px on its own slow beat, so the school feels alive without the whole thing rocking','The school as 23 small sprites in one parent. The parent moves at a steady speed and wraps; each child gets a tiny sine offset in x and y. No rotation','schoolSpeed, shoalDrift, shoalDriftHz, fishJitterX, fishJitterY, fishJitterHz'],
+    ['Fish','Each lone fish glides left to right at its own speed with a gentle surge (a touch faster, then easing off) and a small bob. No rocking','x moves at a steady speed plus a small sine; y bobs on a sine; wraps at the screen edge','fishSpeeds, surge, surgeHz, fishBob, fishBobHz, wrapMargin'],
+    ['Seaweed','Both seaweeds sway gently from the base: the root stays still and the tips move most, with a soft wave up the stalk','Sprite drawn in thin rows, each row shifted by amp x (height share)^2 x sine; or a bend shader, or a short Lottie','swayAmp, swayHz, swayWave'],
+    ['Layers','The art keeps its order: back, school and left seaweed, buildings, fish and right seaweed, then sand, the haze, the arches and the road. So fish pass behind the arches and the right seaweed stays in front of its tower','Background exported in layers: back (JPG), buildings and front (PNG or WebP with transparency), plus each fish and seaweed sprite','']],
+  'bg.w2':[['Sun','A sun peeks between the two peaks, right above where the road meets the horizon. Its soft halo breathes very slowly. The art has no sun, so this is new art drawn in code: placeholder for a Figma sun','Sun sprite plus two soft halo circles, ScaleEffect on a very slow sine','sunX, sunY, sunRadius, sunColor, haloColor, haloRadii, haloAlpha, breathe, breatheHz'],
+    ['Beams','Ten faint beams of light fan out from the sun and turn very slowly. They sit behind the mountains, so they only show in the sky','A beams sprite (or Lottie) behind the mountain layer, RotateEffect, infinite, very slow. Additive blend','rayCount, rayLength, rayWidth, rayAlpha, rayTurn'],
+    ['Clouds','The two clouds from the art drift slowly left to right and loop, passing in front of the sun and behind the mountains. Two small extra copies join them, farther ones slower','Cloud sprites; x moves at a steady speed and wraps','cloudSpeeds, cloudMargin'],
+    ['Layers','Back (sky and hills), sun, clouds, then the mountains, low clouds, house, bushes and road on top','Background exported in layers: back (JPG), front (PNG or WebP with transparency), plus each cloud sprite','']],
+  'bg.w5':[['Waterfalls','The light streaks on both waterfalls slide slowly down and loop, fading in and out. They stay inside the water and never cross a ledge, a tree or the road','The six "Blue Bright Dark" streaks as sprites moved in update() and clipped by a water mask; or one short looping Lottie or sprite sheet laid over the background','streakSpeed, streakLoop, streakAlpha, streakColor, streakWidth'],
+    ['Fireflies','Soft pale dots glow and fade in the dark forest, each on its own slow beat, drifting only a few px. None on the road','Small sprites with a radial gradient. OpacityEffect + tiny MoveEffect on a sine, staggered','fireflyCount, fireflyColor, fireflyCore, fireflyGlow, fireflyMaxAlpha, fireflyMinPeriod, fireflyMaxPeriod, driftX, driftY, driftHz'],
+    ['Background art','The background is exported without the six streaks so they are not doubled. With the animation off, the lab draws them back in place','Background export without the "Blue Bright Dark" layers, plus a water mask','']]
+};
+function cfgOf(kind,opt){const R=CFG.run;
+  if(kind==='glow')return Object.assign({speed:R.speed,near:R.near,vanishY:R.vanishY,roadTopY:R.roadTopY,spawnFadeSeconds:R.spawnFadeSeconds,bobHeight:R.bobHeight,bobHz:R.bobHz,shadowBreath:R.shadowBreath},CFG.glow[opt]);
+  if(kind==='collect')return Object.assign({playerY:R.playerY},CFG.collect[opt]);
+  if(kind==='hit')return Object.assign({},CFG.hit,CFG.obstacle[opt]);
+  if(kind==='finish')return Object.assign({},CFG.finish);
+  if(kind==='bg')return Object.assign({},CFG.bg[opt]);}
+function devNotes(kind,opt){
+  const key=kind+'.'+opt,rows=STEPS[key]||[],cfg=cfgOf(kind,opt);
+  const lot=Object.entries(cfg||{}).filter(([k,v])=>typeof v==='string'&&v.endsWith('.json')).map(([k,v])=>v);
+  const sn=s=>s.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
+  const snake=o=>Array.isArray(o)?o.map(snake):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).map(([k,v])=>[sn(k),snake(v)])):o;
+  let h='<table><tr><th>Moment</th><th>What happens</th><th>Build in Flame as</th><th>Config keys</th></tr>'+rows.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+sn(r[3])+'</td></tr>').join('')+'</table>';
+  const sl=SOUND_OF[key];
+  if(sl){h+='<table><tr><th>Sound</th><th>Plays when</th><th>File picked in the Sound Lab</th></tr>'+sl.map(id=>{const s=SND.slots.find(x=>x.id===id),op=s.opts.find(x=>x.id===LAB.pick[id]);return '<tr><td><b>'+s.t+'</b></td><td>'+s.d+'</td><td>'+(op?op.file+'<br>'+op.source:'Off')+'</td></tr>';}).join('')+'</table>'+
+    '<div class="note">Play sounds through the <code>audioService</code> facade on the game, never from a component with <code>ref</code>. Audio paths include the <code>assets/</code> prefix. Files are delivered at -16.5 LUFS, true peak -1.8 dB, MP3 44.1 kHz mono 128 kbps. A streak plays the same file one step higher each catch.</div>';}
+  h+='<pre>"animation": '+JSON.stringify(snake(cfg||{}),null,2)+'</pre>';
+  h+='<div class="note"><b>Depth.</b> Positions come from the prototype\'s projection (<code>flame_depth.dart</code>): <code>s = near / (near + z)</code>, <code>y = vanish_y + (834 - vanish_y) x s</code>, size = art size x <code>s</code>. The lab fits <code>vanish_y</code> and the lane centres to the road painted in the background, so items sit in the middle of each lane at every depth. Spawn depth is where the road meets the horizon (<code>road_top_y</code>). Draw far to near; anything nearer than the player draws in front of the pin.<br>'+
+    (lot.length?'Lottie files: '+[...new Set(lot)].map(x=>'<code>'+x+'</code>').join(' ')+'. Each is a 60 fps one-shot with shape layers only, the same files as the CFO lab. Spawn it at the event point, play once, remove at the end. The twinkle uses a magenta placeholder that is swapped for the item colour.<br>':'')+
+    'Sizes and positions are design units: Figma px on the 1194 x 834 game frame. Turn them into screen ratios (x over 1194, y over 834). Never ship pixel values.<br>Keys are shown in snake_case for the Freezed config model (<code>lib/models/</code>, one model per file). Curves use Flutter names. Timed steps are Flame effects or timer components, never <code>Future.delayed</code>.<br>Components read through facade methods on the game and never touch <code>ref</code> or providers.<br>Lottie files and art load through <code>Flame.bundle</code> with no <code>assets/</code> prefix. Never use <code>rootBundle</code> or a plain asset loader: streamed assets are not in the app bundle and would show blank on a device.<br>Words the player sees (<code>banner_text</code>, <code>praise</code>) go in <code>lib/l10n/app_en.arb</code>. Hex colours become named <code>VividColors</code> tokens.</div>';
+  h+='<div class="note"><b>Motion rules.</b> Quick feedback (squash in, bumps, pulses, flashes) uses <code>Cubic(0.23, 1, 0.32, 1)</code>. Fade outs use the same curve, never <code>Curves.easeIn</code>. Text, stars and spawned things appear from about half size or with a fast fade, never from zero. Hop landings keep <code>Curves.easeIn</code> because that is gravity. Nothing flashes faster than 3 times a second.</div>';
+  document.getElementById('devBody').innerHTML=h;
+}
+function fire(kind,opt){if(kind==='bg'&&T.anim!==opt)return;cur={kind,opt};reset();KINDS[kind][1][opt]();if(isFinite(endAt))endAt+=0.8;
+  document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.k===kind+'.'+opt));
+  const o=OPTS[kind].find(x=>x[0]===opt);const G_=GROUPS.find(x=>x.items.some(i=>i[0]===kind&&i[1]===opt));document.getElementById('nowName').textContent=(G_?G_.t:KINDS[kind][0])+' / '+o[1];devNotes(kind,opt);}
+const GROUPS=[
+  {id:'glow',t:'Item glow',d:'How collectibles look on the road, with the light beam gone.',items:[['glow','halo']]},
+  {id:'collect',t:'Item collect',d:'What happens when the player collects an item. Two options to compare.',items:[['collect','words'],['collect','float']]},
+  {id:'hit',t:'Obstacle hit',d:'What happens when the player runs into an obstacle. The obstacle stays on the road; the player gets the bonk, the stars and the slow down.',items:[['hit','squish']]},
+  {id:'finish',t:'Round finish',d:'The finish fires right after the player collects the final item.',items:[['finish','complete']]},
+  {id:'bg',t:'Animated background',future:true,d:'An experiment: very small motion in the background. The checkbox under the stage keeps it on for every animation.',items:[['bg','w2'],['bg','w5'],['bg','w3']]}];
+let curGroup='glow';function showGroup(id){curGroup=id;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));if(id==='sound')return renderLab();const G=GROUPS.find(x=>x.id===id);
+  document.getElementById('pTitle').textContent=G.t;document.getElementById('pBlurb').textContent=G.d;const box=document.getElementById('pBody');box.innerHTML='';
+  G.items.forEach(([kind,opt])=>{const o=OPTS[kind].find(x=>x[0]===opt),dis=kind==='bg'&&T.anim!==opt;const b=document.createElement('button');b.className='opt'+(dis?' dis':'')+(cur&&cur.kind===kind&&cur.opt===opt?' on':'');b.dataset.k=kind+'.'+opt;
+    b.innerHTML='<span><div class="t">'+o[1]+'</div><div class="d">'+(dis?'Pick the '+TPL.find(x=>x.anim===opt).t+' tab to see this.':o[2])+'</div></span><span class="play">Play</span>';if(!dis)b.onclick=()=>fire(kind,opt);box.appendChild(b);});}
+function buildTabs(){const el=document.getElementById('tabs');el.innerHTML='';GROUPS.forEach(G=>{const b=document.createElement('button');b.textContent=G.t;b.dataset.g=G.id;if(G.future)b.className='future';b.onclick=()=>showGroup(G.id);el.appendChild(b);});const s=document.createElement('button');s.textContent='Sound Lab';s.dataset.g='sound';s.className='snd';s.onclick=()=>showGroup('sound');el.appendChild(s);}
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
+function renderLab(){document.getElementById('pTitle').textContent='Sound Lab';
+  document.getElementById('pBlurb').textContent='The only place sounds are chosen. Tap a sound to hear it and use it. Picks are kept in this browser.';
+  const box=document.getElementById('pBody');box.innerHTML='';
+  const bar=document.createElement('div');bar.className='labbar';
+  bar.innerHTML='<label class="chk"><input type="checkbox" id="sOn"'+(LAB.on?' checked':'')+'> Sound on</label><label class="chk">Volume <input type="range" id="sVol" min="0" max="1" step="0.05" value="'+LAB.vol+'"></label><label class="chk">Rising notes on a streak <select id="sRise"><option value="0">Off</option><option value="1">1 semitone</option><option value="2">2 semitones</option></select></label><label class="chk">Pause between the last catch and the finish <select id="sGap"><option value="0">None</option><option value="0.15">0.15 s</option><option value="0.3">0.3 s</option><option value="0.5">0.5 s</option><option value="0.75">0.75 s</option></select></label><button class="mini" id="sReset">Reset picks</button><button class="mini" id="sCopy">Copy picks</button>';
+  box.appendChild(bar);
+  bar.querySelector('#sOn').onchange=e=>{LAB.on=e.target.checked;if(!LAB.on)stopSounds();saveLab();};
+  bar.querySelector('#sVol').oninput=e=>{LAB.vol=+e.target.value;saveLab();};
+  const rs=bar.querySelector('#sRise');rs.value=String(LAB.rise);rs.onchange=e=>{LAB.rise=+e.target.value;saveLab();};
+  const sg=bar.querySelector('#sGap');sg.value=String(LAB.finishGap);sg.onchange=e=>{LAB.finishGap=+e.target.value;saveLab();};
+  bar.querySelector('#sReset').onclick=()=>{SND.slots.forEach(s=>LAB.pick[s.id]=s.default);saveLab();renderLab();};
+  bar.querySelector('#sCopy').onclick=e=>{const o={};SND.slots.forEach(s=>{const op=s.opts.find(x=>x.id===LAB.pick[s.id]);o[s.id]=op?op.file:null;});const txt=JSON.stringify(o,null,2);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{e.target.textContent='Copied';},()=>{e.target.textContent='Could not copy';});};
+  SND.slots.forEach(s=>{const h=document.createElement('div');h.className='slot';h.innerHTML='<div class="t">'+s.t+'</div><div class="d">'+s.d+'</div>';box.appendChild(h);
+    s.opts.concat([{id:'off',label:'Off',source:'No sound for this moment'}]).forEach(op=>{const b=document.createElement('button');b.className='opt'+(LAB.pick[s.id]===op.id?' on':'');
+      b.innerHTML='<span><div class="t">'+op.label+'</div><div class="d">'+op.source+(op.file?' &middot; '+op.file+(op.lufs!==undefined?' &middot; '+op.lufs+' LUFS':''):'')+'</div></span>'+(op.id==='off'?'<span class="play" style="background:#8b87a8">Use</span>':'<span class="play">&#9654; Play</span>');
+      b.onclick=()=>{LAB.pick[s.id]=op.id;saveLab();stopSounds();if(op.id!=='off')playOpt(s.id,op.id,1);box.querySelectorAll('.opt[data-s="'+s.id+'"]').forEach(x=>x.classList.toggle('on',x===b));if(cur)devNotes(cur.kind,cur.opt);};
+      b.dataset.s=s.id;box.appendChild(b);});});}
+const pick=document.getElementById('itemPick');
+function buildPick(){pick.innerHTML='';ITEMS.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML='<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+t.c+'"></span>';b.className=i===itemIx?'on':'';b.title='Item';b.onclick=()=>{itemIx=i;pick.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===i));if(cur)fire(cur.kind,cur.opt);};pick.appendChild(b);});}
+function setTpl(id){T=TPL.find(x=>x.id===id);ITEMS=T.items;itemIx=0;buildPick();makeFireflies();
+  document.getElementById('sub').textContent='Runner, '+T.sub+'. Press a button to fire that animation.';
+  const bw=document.getElementById('bgAnimWrap');bw.classList.toggle('off',!T.anim);document.getElementById('bgAnim').disabled=!T.anim;
+  document.querySelectorAll('#tpl button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));buildTabs();showGroup(curGroup);
+  if(cur&&cur.kind==='bg'&&T.anim)fire('bg',T.anim);else if(cur&&cur.kind!=='bg')fire(cur.kind,cur.opt);else{cur=null;reset();idle();document.getElementById('nowName').textContent='nothing yet';}}
+// With nothing fired, the road just runs: a few items and coins, so the art is never empty.
+function idle(){[[-1,0.4],[1,1.3],[0,2.2]].forEach(([l,t],i)=>item(t,l,i));coins(0.8,1,4,0.26);}
+TPL.forEach(t=>{const b=document.createElement('button');b.textContent=t.t;b.dataset.t=t.id;b.title=t.sub;b.onclick=()=>setTpl(t.id);document.getElementById('tpl').appendChild(b);});
+setView();reset();setTpl(TPL[0].id);
+let lastT=null;
+function frame(ts){if(lastT===null)lastT=ts;let dt=Math.min(0.05,(ts-lastT)/1000)*speed;lastT=ts;
+  if(ready===names.length&&!window.__hold){const n=Math.max(1,Math.ceil(dt/0.008));for(let i=0;i<n;i++)step(dt/n);draw();
+    if(cur&&gt>=endAt){endAt=Infinity;if(document.getElementById('loop').checked){const c=cur;setTimeout(()=>{if(cur===c)fire(c.kind,c.opt);},500);}}}
+  requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+window.__lab={SND,LAB,BUF,loadSound,sfx,tick(sec){for(let i=0;i<Math.round(sec*120);i++)step(1/120);draw();},fire,setTpl,TPL,CFG,get S(){return S;},get gt(){return gt;}};
+</script>
+</body>
+</html>

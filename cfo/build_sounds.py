@@ -2,8 +2,8 @@
 Sources: the Neelo Sound Library (lance338/nlo-sound-library) and the picks made in the
 drag and drop Sound Lab (lance338/dnd-neelo, audio/lab/picks.json). Run only to refresh the set."""
 import json,os,re,subprocess,shutil,sys
-LIB=sys.argv[1] if len(sys.argv)>1 else '../lance338/nlo-sound-library'
-DND=sys.argv[2] if len(sys.argv)>2 else '../lance338/dnd-neelo'
+LIB=sys.argv[1] if len(sys.argv)>1 else '../../lance338/nlo-sound-library'
+DND=sys.argv[2] if len(sys.argv)>2 else '../../lance338/dnd-neelo'
 lib=json.load(open(f'{LIB}/library.json')); desc={}
 for t in lib['tabs']:
     for s in t['sections']:
