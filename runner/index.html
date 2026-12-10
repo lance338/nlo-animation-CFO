@@ -90,7 +90,7 @@ const VIEW={x:0,y:0,w:W,h:H};
    Distances are design units = Figma px on the 1194 x 834 game frame. Depth (z) is in the prototype's world units. */
 const CFG={
   run:{speed:550, near:420, vanishY:77.7, roadTopY:146, playerY:710, roadHalf:0.846, laneInner:0.304, laneInnerVanishY:63.5,
-       spawnFadeSeconds:0.35, artScale:1, laneSwitchSeconds:0.28, bobHeight:9, bobHz:0.9, shadowBreath:0.14},
+       spawnFadeSeconds:0.35, coinClearSeconds:0.5, artScale:1, laneSwitchSeconds:0.28, bobHeight:9, bobHz:0.9, shadowBreath:0.14},
   glow:{
     halo:{color:'#FFF3A0', radius:135, alpha:0.55, period:3.4, sparkleSize:28, sparkleSeconds:0.5, sparkleGap:0.18, sparkleColor:'#FFF6C8'}
   },
@@ -233,7 +233,11 @@ function reset(){stopSounds();
     });
     S.objs=S.objs.filter(b=>b.state!=='gone'&&!((b.state==='run'||b.state==='hit')&&b.z<-150));});
 }
-function addObj(kind,lane,z,o){const b=Object.assign({kind,lane,z,alpha:1,fade:1,sx:1,sy:1,rot:0,t:0,state:'run',flash:0,ph:rnd()*6.283,spin:rnd()*6.283},o||{});
+// Items and obstacles never sit in a row of coins: a coin too close to one in the same lane is left out.
+function addObj(kind,lane,z,o){const gap=CFG.run.speed*CFG.run.coinClearSeconds,solid=x=>x.kind==='item'||x.kind==='obstacle';
+  if(kind==='coin'&&S.objs.some(x=>solid(x)&&x.state==='run'&&x.lane===lane&&Math.abs(x.z-z)<gap))return null;
+  if(kind==='item'||kind==='obstacle')S.objs=S.objs.filter(x=>!(x.kind==='coin'&&x.lane===lane&&Math.abs(x.z-z)<gap));
+  const b=Object.assign({kind,lane,z,alpha:1,fade:1,sx:1,sy:1,rot:0,t:0,state:'run',flash:0,ph:rnd()*6.283,spin:rnd()*6.283},o||{});
   if(z>=ZS()-1){b.fade=0;tw(b,'fade',1,CFG.run.spawnFadeSeconds,'strongOut');}S.objs.push(b);return b;}
 // arrive(t, ...) puts a thing on the road so it reaches the player t seconds from now at full speed.
 // If that means it has not spawned yet, it spawns at the horizon at the right moment. Otherwise it starts part way down,
@@ -469,7 +473,7 @@ const OPTS={
   bg:[['w2','Clouds and sun','A sun peeks between the peaks above the road. Its soft beams turn very slowly and the clouds drift past. The art has no sun, so it is new here'],['w5','Waterfalls and fireflies','The waterfall streaks slide gently down and soft fireflies glow in the forest. Very small motion on purpose'],['w3','Fish and seaweed','The fish glide slowly left to right and loop; each fish in the school drifts a little on its own. The seaweed sways gently from its root']]
 };
 const STEPS={
-  'glow.halo':[['Spawn','Items, obstacles and coins appear at the far end of the road, where it meets the horizon. They fade in fast and come down their lane, growing as they get closer','Spawn at the horizon depth and place by the depth projection every frame, as in flame_depth.dart. OpacityEffect in','speed, near, vanishY, roadTopY, spawnFadeSeconds'],
+  'glow.halo':[['Spawn','Items, obstacles and coins appear at the far end of the road, where it meets the horizon. They fade in fast and come down their lane, growing as they get closer. Items and obstacles never land in a row of coins: coins too close to one in the same lane are left out','Spawn at the horizon depth and place by the depth projection every frame, as in flame_depth.dart. OpacityEffect in. The spawner skips coins within coinClearSeconds of an item or obstacle in that lane','speed, near, vanishY, roadTopY, spawnFadeSeconds, coinClearSeconds'],
     ['Float','The item bobs gently up and down. Its shadow stays on the road and gets a little smaller when the item is higher','Body and shadow are separate children. update() moves the body; the shadow only scales','bobHeight, bobHz, shadowBreath'],
     ['Halo','A soft pale yellow light sits still behind the item. No pulse','Circle with a radial gradient fill, a child behind the item sprite','color, radius, alpha'],
     ['Sparkles','Two tiny four-point sparkles pop at the item edge, one after the other, on a slow beat','Small sprites: ScaleEffect up and down on a sine, RotateEffect 45 degrees','period, sparkleSize, sparkleSeconds, sparkleGap, sparkleColor']],
@@ -511,7 +515,7 @@ const STEPS={
     ['Background art','The background is exported without the six streaks so they are not doubled. With the animation off, the lab draws them back in place','Background export without the "Blue Bright Dark" layers, plus a water mask','']]
 };
 function cfgOf(kind,opt){const R=CFG.run;
-  if(kind==='glow')return Object.assign({speed:R.speed,near:R.near,vanishY:R.vanishY,roadTopY:R.roadTopY,spawnFadeSeconds:R.spawnFadeSeconds,bobHeight:R.bobHeight,bobHz:R.bobHz,shadowBreath:R.shadowBreath},CFG.glow[opt]);
+  if(kind==='glow')return Object.assign({speed:R.speed,near:R.near,vanishY:R.vanishY,roadTopY:R.roadTopY,spawnFadeSeconds:R.spawnFadeSeconds,coinClearSeconds:R.coinClearSeconds,bobHeight:R.bobHeight,bobHz:R.bobHz,shadowBreath:R.shadowBreath},CFG.glow[opt]);
   if(kind==='collect')return Object.assign({playerY:R.playerY},CFG.collect[opt]);
   if(kind==='hit')return Object.assign({},CFG.hit,CFG.obstacle[opt]);
   if(kind==='finish')return Object.assign({},CFG.finish);
